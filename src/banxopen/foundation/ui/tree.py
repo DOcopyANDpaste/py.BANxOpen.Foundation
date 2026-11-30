@@ -61,12 +61,6 @@ class TreeBinding[T]:
             self._by_tag.clear()
             self._nodes.clear()
             raise TreeUnavailableError(f"The tree could not be rebuilt: {nx_error_detail(ex)}") from ex
-        except TypeError as ex:
-            # NX's Python binding rejects a None it handed out itself (a node or tree from a control that does not
-            # exist right now) with a TypeError, not an NXException. Same cause, same recovery.
-            self._by_tag.clear()
-            self._nodes.clear()
-            raise TreeUnavailableError(f"The tree control is not available: {ex}") from ex
         except TreeUnavailableError:
             self._by_tag.clear()
             self._nodes.clear()
@@ -75,7 +69,10 @@ class TreeBinding[T]:
             self.is_rebuilding = False
 
     def resolve(self, node: NXOpen.BlockStyler.Node | None) -> T | None:
-        return self._by_tag.get(node.Tag) if node is not None else None
+        """None for no node: a callback can pass None or Node.Null (a click beside the rows)."""
+        if node is None or node == _null_node():
+            return None
+        return self._by_tag.get(node.Tag)
 
     def resolve_selected(self) -> list[T]:
         if self.is_rebuilding:
@@ -116,8 +113,16 @@ class TreeBinding[T]:
         if node is None:
             # Seen on a tab page whose native control is not built yet: NX returns no node instead of raising.
             raise TreeUnavailableError("The tree control returned no node: it is not available right now.")
-        # AlwaysLast, not Sort: the order was decided before the rows got here.
-        self._tree.InsertNode(node, parent, None, NXOpen.BlockStyler.Tree.NodeInsertOption.AlwaysLast)
+        # NX's Python binding takes Node.Null, not None, for "no parent" (a root row) and "no node to insert after":
+        # None raises TypeError ("Second parameter is invalid. Expecting NXOpen.BlockStyler.Node type, found
+        # NoneType"), as in the TreeListDemo sample. AlwaysLast, not Sort: the order was decided before rows got here.
+        null = _null_node()
+        self._tree.InsertNode(
+            node,
+            parent if parent is not None else null,
+            null,
+            NXOpen.BlockStyler.Tree.NodeInsertOption.AlwaysLast,
+        )
         for column, text in row.columns.items():
             node.SetColumnDisplayText(column, text)
         if row.state is not None:
@@ -156,6 +161,11 @@ class TreeBinding[T]:
                 _log.debug("A tree node was already gone.")
         self._by_tag.clear()
         self._nodes.clear()
+
+
+def _null_node() -> NXOpen.BlockStyler.Node | None:
+    """NX's "no node" for Tree.InsertNode. Not in the stubs, so read at run time; None on a binding without it."""
+    return getattr(NXOpen.BlockStyler.Node, "Null", None)
 
 
 def show_menu(tree: NXOpen.BlockStyler.Tree, items: Sequence[MenuItem]) -> None:

@@ -5,7 +5,8 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 ## [Unreleased]
 
 ### Fixed
-- `TreeBinding.show` raises `TreeUnavailableError` (the recoverable "try again later") when the tree's native control does not exist yet, in the two ways NX 2606 reports that: `CreateNode` returning `None`, and NX's Python binding raising `TypeError` for it ("Second parameter is invalid. Expecting NXOpen.BlockStyler.Node type, found NoneType"). Before, those escaped as errors from the dialog callback.
+- `TreeBinding` could not draw a single row: it inserted root rows with `InsertNode(node, None, None, ...)`, and NX's Python binding needs `NXOpen.BlockStyler.Node.Null` for "no parent" and "no node to insert after" (as Siemens' TreeListDemo sample does). `None` raised `TypeError: Second parameter is invalid. Expecting NXOpen.BlockStyler.Node type, found NoneType`. `resolve` also treats `Node.Null` as no node.
+- `TreeBinding.show` raises `TreeUnavailableError` when `CreateNode` returns `None` (a control that is not built). A `TypeError` from NX is not mapped to it: it is a coding error and surfaces as one.
 
 ### Changed
 - **Breaking:** targets NX 2606 (Designcenter) and its embedded CPython 3.12. `requires-python` is now `==3.12.*` (was `==3.11.*`), and the code uses 3.12+ syntax (type-parameter generics such as `class OperationResult[T]`), so it no longer runs on NX 2412's Python 3.11.
