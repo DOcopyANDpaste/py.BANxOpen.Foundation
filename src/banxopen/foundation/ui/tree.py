@@ -61,6 +61,16 @@ class TreeBinding[T]:
             self._by_tag.clear()
             self._nodes.clear()
             raise TreeUnavailableError(f"The tree could not be rebuilt: {nx_error_detail(ex)}") from ex
+        except TypeError as ex:
+            # NX's Python binding rejects a None it handed out itself (a node or tree from a control that does not
+            # exist right now) with a TypeError, not an NXException. Same cause, same recovery.
+            self._by_tag.clear()
+            self._nodes.clear()
+            raise TreeUnavailableError(f"The tree control is not available: {ex}") from ex
+        except TreeUnavailableError:
+            self._by_tag.clear()
+            self._nodes.clear()
+            raise
         finally:
             self.is_rebuilding = False
 
@@ -103,6 +113,9 @@ class TreeBinding[T]:
 
     def _add(self, row: TreeRow[T], parent: NXOpen.BlockStyler.Node | None) -> None:
         node = self._tree.CreateNode(row.text)
+        if node is None:
+            # Seen on a tab page whose native control is not built yet: NX returns no node instead of raising.
+            raise TreeUnavailableError("The tree control returned no node: it is not available right now.")
         # AlwaysLast, not Sort: the order was decided before the rows got here.
         self._tree.InsertNode(node, parent, None, NXOpen.BlockStyler.Tree.NodeInsertOption.AlwaysLast)
         for column, text in row.columns.items():
