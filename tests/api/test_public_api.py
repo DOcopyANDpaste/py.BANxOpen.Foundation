@@ -68,6 +68,7 @@ def test_ui_kit_names_are_pinned():
         "TreeBinding",
         "TreeRow",
         "TreeUnavailableError",
+        "existing_bitmap",
         "launch_dialog",
         "run_with_confirmation",
         "show_menu",

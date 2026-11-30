@@ -1,8 +1,7 @@
 """BANxOpen Foundation: the Block UI kit. Generic UI mechanics shared by every tool; no business logic.
 
-`Messenger`, `run_with_confirmation` and the tree and menu values (`TreeRow`, `MenuItem`) are pure and imported
-directly. The NX-backed names are resolved lazily, so
-presenter tests can import this package without NX.
+`Messenger`, `run_with_confirmation`, `existing_bitmap` and the tree and menu values (`TreeRow`, `MenuItem`) are pure
+and imported directly. The NX-backed names are resolved lazily, so presenter tests can import this package without NX.
 """
 
 from __future__ import annotations
@@ -10,6 +9,7 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
+from banxopen.foundation.ui.bitmaps import existing_bitmap
 from banxopen.foundation.ui.messenger import Messenger, run_with_confirmation
 from banxopen.foundation.ui.tree_rows import CHECKED, SEPARATOR, UNCHECKED, MenuItem, TreeRow
 
@@ -30,6 +30,7 @@ __all__ = [
     "TreeBinding",
     "TreeRow",
     "TreeUnavailableError",
+    "existing_bitmap",
     "launch_dialog",
     "run_with_confirmation",
     "show_menu",

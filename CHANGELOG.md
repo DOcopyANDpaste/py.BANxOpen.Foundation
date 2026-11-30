@@ -4,6 +4,9 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 
 ## [Unreleased]
 
+### Added
+- `existing_bitmap(path)` (ui kit, pure): the path when the file exists, else `""` with a warning naming it. NX reports a missing Label bitmap with its own "unable to load bitmap" message box rather than an exception, so the path has to be checked before it reaches `Label.Bitmap`.
+
 ### Fixed
 - `TreeBinding` could not draw a single row: it inserted root rows with `InsertNode(node, None, None, ...)`, and NX's Python binding needs `NXOpen.BlockStyler.Node.Null` for "no parent" and "no node to insert after" (as Siemens' TreeListDemo sample does). `None` raised `TypeError: Second parameter is invalid. Expecting NXOpen.BlockStyler.Node type, found NoneType`. `resolve` also treats `Node.Null` as no node.
 - `TreeBinding.show` raises `TreeUnavailableError` when `CreateNode` returns `None` (a control that is not built). A `TypeError` from NX is not mapped to it: it is a coding error and surfaces as one.
