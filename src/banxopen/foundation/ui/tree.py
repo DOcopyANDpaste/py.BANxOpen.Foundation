@@ -1,7 +1,5 @@
 """A Block UI tree's contents and the mapping from its nodes back to the values they were rendered from."""
 
-# NX 2412's Python stubs declare instance methods without `self`, type enum members as int and give collections
-# no __iter__; these rules would only report those stub defects here. Everything else is still checked.
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
 # pyright: reportCallIssue=false, reportGeneralTypeIssues=false
 
@@ -29,23 +27,19 @@ class TreeUnavailableError(Exception):
 
 
 class TreeBinding[T]:
-    """Every tree goes through one of these, so the rebuild idiom and the node-to-value lookup exist once. A selection
-    is never turned back into a value by parsing what the tree displays: it is mapped through what was last shown.
-
-    Nodes are keyed by `Tag`, not by the node object: NX can hand a callback a fresh wrapper for an existing node."""
+    """Rebuilds a tree from `TreeRow`s and maps its nodes back to their values, keyed by `Tag` (NX can hand a callback
+    a fresh wrapper for an existing node)."""
 
     def __init__(self, tree: NXOpen.BlockStyler.Tree) -> None:
         self._tree = tree
         self._by_tag: dict[int, T] = {}
         self._nodes: list[tuple[NXOpen.BlockStyler.Node, T]] = []
         self.is_rebuilding = False
-        """True while `show` runs: NX fires select handlers as nodes are deleted, and those must not query a tree that
-        is half torn down."""
+        """True while `show` runs: NX fires select handlers as nodes are deleted."""
 
     def show(self, rows: Sequence[TreeRow[T]], *, expand_roots: bool = True) -> None:
-        """Replaces the tree's contents with `rows`, in their order (the tree never re-sorts them), painting once.
-        `expand_roots` opens each top-level row one level. Raises `TreeUnavailableError` when NX refuses; the old
-        mapping is dropped, so no stale node can resolve."""
+        """Replaces the tree's contents with `rows`, in order, painting once. Raises `TreeUnavailableError` when NX
+        refuses, after dropping the old mapping."""
         self.is_rebuilding = True
         try:
             self._tree.Redraw(False)
@@ -89,15 +83,13 @@ class TreeBinding[T]:
         return [single] if single is not None else []
 
     def set_states(self, state_of: Callable[[T], int]) -> None:
-        """Re-asserts every node's state icon, e.g. to keep a checkbox radio-like after a click (NX does not fire the
-        state-change handler for `SetState` calls)."""
+        """Re-asserts every node's state icon. `SetState` does not fire the state-change handler."""
         for node, value in self._nodes:
             node.SetState(state_of(value))
 
     def is_stale(self) -> bool:
-        """True when the nodes this holds are no longer the tree's: the tree was emptied behind its back, or a held
-        node no longer answers. Seen after a sketch drawn on the fly in the same dialog is cancelled: the rollback can
-        take the tree's nodes with it. A stale binding must be shown again, never written through."""
+        """True when NX emptied the tree behind this binding (e.g. a cancelled on-the-fly sketch rolled it back). Show
+        it again; never write through it."""
         if not self._nodes:
             return False
         try:
@@ -111,11 +103,9 @@ class TreeBinding[T]:
     def _add(self, row: TreeRow[T], parent: NXOpen.BlockStyler.Node | None) -> None:
         node = self._tree.CreateNode(row.text)
         if node is None:
-            # Seen on a tab page whose native control is not built yet: NX returns no node instead of raising.
+            # A tab page whose control is not built yet returns no node instead of raising.
             raise TreeUnavailableError("The tree control returned no node: it is not available right now.")
-        # NX's Python binding takes Node.Null, not None, for "no parent" (a root row) and "no node to insert after":
-        # None raises TypeError ("Second parameter is invalid. Expecting NXOpen.BlockStyler.Node type, found
-        # NoneType"), as in the TreeListDemo sample. AlwaysLast, not Sort: the order was decided before rows got here.
+        # Node.Null, not None, for "no parent" and "no node to insert after" (see README: NX Open notes).
         null = _null_node()
         self._tree.InsertNode(
             node,
@@ -143,9 +133,8 @@ class TreeBinding[T]:
             node = node.NextSiblingNode
 
     def _clear(self) -> None:
-        """Roots first, then delete: deleting a node invalidates it, so the sibling chain cannot be walked while
-        deleting from it, and a root takes its subtree with it. A node already gone (see `is_stale`) ends the walk or
-        is skipped: the rebuild that follows is the point."""
+        """Collects the roots, then deletes them: a deleted node cannot be walked past. A node already gone is
+        skipped."""
         roots: list[NXOpen.BlockStyler.Node] = []
         try:
             node = self._tree.RootNode
@@ -164,7 +153,7 @@ class TreeBinding[T]:
 
 
 def _null_node() -> NXOpen.BlockStyler.Node | None:
-    """NX's "no node" for Tree.InsertNode. Not in the stubs, so read at run time; None on a binding without it."""
+    """`Node.Null`, which the stubs omit."""
     return getattr(NXOpen.BlockStyler.Node, "Null", None)
 
 

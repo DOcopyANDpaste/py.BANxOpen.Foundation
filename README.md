@@ -10,7 +10,7 @@ Import only from these three packages; everything below them is implementation. 
 |---|---|---|
 | `banxopen.foundation` | `OperationResult[T]`, `BodyId`/`BodyInfo`/`BodyKind`, `GateRule`/`RuleOutcome`/`RuleDecision`, requirement specs, `PartRequirementStore`, `RequirementDiff`, `FoundationCodes`, `FoundationText` | no |
 | `banxopen.foundation.nx` | `NxSessionContext`, `UndoScope`, `BodyResolver`, `create_requirement_store`, `expression_unlocked`/`lock_expression`, `NxDialogText`, `install_nx_logging`/`install_batch_logging`, `nx_error_code`/`nx_error_detail`; `nx.dev.purge_banxopen_modules` | to use, not to import |
-| `banxopen.foundation.ui` | `Messenger`, `run_with_confirmation` (pure); `NxMessenger`, `ui_callback`, `launch_dialog`, `BlockReader` | for the NX-backed names |
+| `banxopen.foundation.ui` | `Messenger`, `run_with_confirmation` (pure); `NxMessenger`, `ui_callback`, `guarded_handler`, `launch_dialog`, `BlockReader` | for the NX-backed names |
 
 ```python
 from banxopen.foundation import OperationResult
@@ -26,7 +26,7 @@ with UndoScope(ctx.session, "Apply Material Assignment") as undo:
     undo.commit()
 ```
 
-Logging uses the C# environment variables: `BANXOPEN_LOG_TARGET` = `NxLog` | `ListingWindow` | `Both`, and `BANXOPEN_DEBUG` = `1` | `true` | `on`.
+Logging is set by environment variables: `BANXOPEN_LOG_TARGET` = `NxLog` | `ListingWindow` | `Both`, and `BANXOPEN_DEBUG` = `1` | `true` | `on`.
 
 ## Development
 

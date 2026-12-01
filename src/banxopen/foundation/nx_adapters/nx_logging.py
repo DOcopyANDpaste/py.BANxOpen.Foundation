@@ -10,8 +10,6 @@ environment, so a user or site sets them in ugii_env or Windows without touching
 Debug lines always go to the syslog, and to the Listing Window only when debug is on.
 """
 
-# NX 2412's Python stubs declare instance methods without `self`, type enum members as int and give collections
-# no __iter__; these rules would only report those stub defects here. Everything else is still checked.
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
 # pyright: reportCallIssue=false, reportGeneralTypeIssues=false
 
@@ -54,7 +52,7 @@ class LogSettings:
 def parse_log_settings(target_text: str | None, debug_text: str | None) -> LogSettings:
     """Settings from the two variables' raw values. A missing or unrecognised target falls back to NxLog.
 
-    Matches the C# parse: names are case-insensitive and trimmed, and the numeric values 0-2 are accepted too.
+    Names are case-insensitive and trimmed; the numeric values 0-2 are accepted too.
     """
     raw = (target_text or "").strip()
     members = list(LogTarget)
@@ -73,7 +71,7 @@ def _level_name(levelno: int) -> str:
 
 
 class NxLogHandler(logging.Handler):
-    """Writes records to the NX syslog and/or the Listing Window in the C# tools' formats."""
+    """Writes records to the NX syslog and/or the Listing Window."""
 
     def __init__(self, session: NXOpen.Session, settings: LogSettings) -> None:
         super().__init__(logging.DEBUG)

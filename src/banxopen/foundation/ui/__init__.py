@@ -15,7 +15,7 @@ from banxopen.foundation.ui.tree_rows import CHECKED, SEPARATOR, UNCHECKED, Menu
 
 if TYPE_CHECKING:
     from banxopen.foundation.ui.block_reader import BlockReader
-    from banxopen.foundation.ui.callbacks import launch_dialog, ui_callback
+    from banxopen.foundation.ui.callbacks import guarded_handler, launch_dialog, ui_callback
     from banxopen.foundation.ui.nx_messenger import NxMessenger
     from banxopen.foundation.ui.tree import TreeBinding, TreeUnavailableError, show_menu
 
@@ -31,6 +31,7 @@ __all__ = [
     "TreeRow",
     "TreeUnavailableError",
     "existing_bitmap",
+    "guarded_handler",
     "launch_dialog",
     "run_with_confirmation",
     "show_menu",
@@ -43,6 +44,7 @@ _LAZY = {
     "TreeBinding": "tree",
     "TreeUnavailableError": "tree",
     "show_menu": "tree",
+    "guarded_handler": "callbacks",
     "launch_dialog": "callbacks",
     "ui_callback": "callbacks",
 }

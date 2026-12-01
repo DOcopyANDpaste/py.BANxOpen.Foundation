@@ -25,7 +25,7 @@ _PREFIX = "BA_REQ_"
 _METADATA_MARKER = "#BA_REQ v1"
 
 _URI_UNRESERVED = "-._~"
-"""RFC 3986 unreserved punctuation: the characters C#'s Uri.EscapeDataString leaves alone besides letters/digits."""
+"""RFC 3986 unreserved punctuation: kept as-is by URI escaping, besides letters and digits."""
 
 
 def name_from_identity(domain: str, key: str, aspect: str) -> str:
@@ -96,5 +96,5 @@ def _escape(value: str) -> str:
 
 
 def _token(value: str) -> str:
-    # One output character per UTF-16 unit, as the C# original: a character outside the BMP is two units.
+    # One character per UTF-16 unit, so names match those already stamped in existing parts.
     return "".join("__" if ord(c) > 0xFFFF else c.upper() if c.isascii() and c.isalnum() else "_" for c in value)

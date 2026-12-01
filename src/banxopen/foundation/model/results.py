@@ -13,7 +13,6 @@ class OperationResult[T]:
     `value` is meaningful only when `ok` is true. `message` is user-facing wording from the producing library's
     describer and is shown as-is; `error_code` is the stable contract tools may branch on. A result with
     `needs_confirmation` asks the caller to put `question` to the user and call again confirmed.
-    `OperationResult[None]` stands in for C#'s non-generic `OperationResult`.
 
     The factories are typed for strict callers: `success(value)` infers `OperationResult[type of value]`
     (`success()` is `OperationResult[None]`), and `fail`/`confirm` fit any `OperationResult[X]`.
