@@ -4,7 +4,17 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 
 ## [Unreleased]
 
+### Added
+- `TreeRow.expanded` (ui kit, default `False`): `TreeBinding.show` expands that node once its children are in. Used to open every level of a filtered tree.
+- `guarded_handler(what, handler, fallback)` (ui kit): wraps a tree or list handler so an error is logged, its traceback written to the Listing Window and the user told, as `ui_callback` does for dialog callbacks.
+- `existing_bitmap(path)` (ui kit, pure): the path when the file exists, else `""` with a warning naming it. NX reports a missing Label bitmap with its own "unable to load bitmap" message box rather than an exception, so the path has to be checked before it reaches `Label.Bitmap`.
+
+### Fixed
+- `TreeBinding` could not draw a single row: it inserted root rows with `InsertNode(node, None, None, ...)`, and NX's Python binding needs `NXOpen.BlockStyler.Node.Null` for "no parent" and "no node to insert after" (as Siemens' TreeListDemo sample does). `None` raised `TypeError: Second parameter is invalid. Expecting NXOpen.BlockStyler.Node type, found NoneType`. `resolve` also treats `Node.Null` as no node.
+- `TreeBinding.show` raises `TreeUnavailableError` when `CreateNode` returns `None` (a control that is not built). A `TypeError` from NX is not mapped to it: it is a coding error and surfaces as one.
+
 ### Changed
+- **Breaking:** `BodyInfo.volume` removed. Nothing read it, and measuring it (`NewMassProperties` per solid) was the most expensive part of every body scan.
 - **Breaking:** targets NX 2606 (Designcenter) and its embedded CPython 3.12. `requires-python` is now `==3.12.*` (was `==3.11.*`), and the code uses 3.12+ syntax (type-parameter generics such as `class OperationResult[T]`), so it no longer runs on NX 2412's Python 3.11.
 - Every module starts with `from __future__ import annotations`, enforced by ruff (`required-imports`). Python 3.12 evaluates annotations as soon as the code is run, so a class naming itself in an annotation, or a name imported only under `TYPE_CHECKING`, raised `NameError` on import (for example `from banxopen.foundation.nx import NxSessionContext`). Multi-exception `except` clauses are parenthesised again (`except A, B:` needs Python 3.14).
 

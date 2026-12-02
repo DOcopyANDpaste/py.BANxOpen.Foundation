@@ -1,7 +1,5 @@
 """The outermost UI boundary: dialog callbacks and launches never let an error crash NX."""
 
-# NX 2412's Python stubs declare instance methods without `self`, type enum members as int and give collections
-# no __iter__; these rules would only report those stub defects here. Everything else is still checked.
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
 # pyright: reportCallIssue=false, reportGeneralTypeIssues=false
 
@@ -43,6 +41,19 @@ def ui_callback(what: str) -> Callable[[Callable[P, int]], Callable[P, int]]:
         return wrapper
 
     return decorate
+
+
+def guarded_handler(what: str, handler: Callable[..., Any], fallback: Any = None) -> Callable[..., Any]:
+    """A Block UI handler (tree, list) that reports an error as `ui_callback` does and returns `fallback`."""
+
+    def run(*args: Any) -> Any:
+        try:
+            return handler(*args)
+        except Exception as ex:  # noqa: BLE001  (boundary)
+            _report(what, ex)
+            return fallback
+
+    return run
 
 
 def launch_dialog(dialog_factory: Callable[[], LaunchableDialog], tool: str) -> None:

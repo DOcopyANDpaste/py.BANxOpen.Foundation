@@ -7,12 +7,8 @@ tool that wrote it has closed, and with no BANxOpen code loaded at all.
 A changed requirement is replaced (its check and itself deleted, then both created again) rather than edited through
 `CreateRequirementBuilder(existing)`: deleting and creating are the two operations whose undo behaviour inside the
 caller's undo mark is known, and a requirement holds nothing worth preserving across a change.
-
-API checked against the NX 2412 Python stubs (`NXOpen.Validate`).
 """
 
-# NX 2412's Python stubs declare instance methods without `self`, type enum members as int and give collections
-# no __iter__; these rules would only report those stub defects here. Everything else is still checked.
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
 # pyright: reportCallIssue=false, reportGeneralTypeIssues=false
 
@@ -298,7 +294,7 @@ class NxPartRequirementStore:
                 case EqualsValueRule(value=value, tolerance=tolerance):
                     builder.DefinitionMethodOption = _Builder.DefinitionMethodOptions.SingleSidedComparison
                     builder.RelationalOperatorOption = _Builder.RelationalOperatorOptions.Equal
-                    builder.SingleSidedValue = repr(value)  # shortest round-trip form, like C# "R"
+                    builder.SingleSidedValue = repr(value)  # shortest round-trip form
                     builder.RequirementTolerance = tolerance
 
             builder.SetRequirementDescription(list(description_with_metadata(spec)))

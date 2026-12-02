@@ -1,7 +1,5 @@
 """The real `Messenger`: NX message boxes."""
 
-# NX 2412's Python stubs declare instance methods without `self`, type enum members as int and give collections
-# no __iter__; these rules would only report those stub defects here. Everything else is still checked.
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
 # pyright: reportCallIssue=false, reportGeneralTypeIssues=false
 
@@ -15,7 +13,7 @@ from banxopen.foundation.model.results import OperationResult
 from banxopen.foundation.nx_adapters.dialog_text import NxDialogText
 
 _YES = 1
-"""`NXMessageBox.Show` with DialogType.Question returns 1 for yes, 2 for no (NX 2412 stub documentation)."""
+"""`NXMessageBox.Show` with DialogType.Question returns 1 for yes, 2 for no."""
 
 
 class NxMessenger:

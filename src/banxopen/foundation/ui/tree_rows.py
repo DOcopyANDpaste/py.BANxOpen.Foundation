@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 UNCHECKED: Final = 1
-"""`TreeRow.state` for NX's built-in unchecked state icon. NX 2412's tree has no checkbox edit control, so a checkbox
+"""`TreeRow.state` for NX's built-in unchecked state icon. NX's tree has no checkbox edit control, so a checkbox
 is a state icon; 0 is no icon at all, which makes a row look unpickable."""
 CHECKED: Final = 2
 
@@ -26,6 +26,8 @@ class TreeRow[T]:
     """`UNCHECKED` or `CHECKED` for a checkbox row; None leaves the node's state alone."""
     warning: bool = False
     """Drawn in the warning colour."""
+    expanded: bool = False
+    """Shown expanded (when it has children). Roots are expanded anyway unless the caller turns that off."""
 
 
 @dataclass(frozen=True, slots=True)

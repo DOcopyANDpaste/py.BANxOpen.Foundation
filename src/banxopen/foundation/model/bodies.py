@@ -27,5 +27,4 @@ class BodyInfo:
     id: BodyId
     name: str
     kind: BodyKind
-    volume: float
     attributes: Mapping[str, str]

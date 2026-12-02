@@ -1,7 +1,5 @@
 """Maps between `BodyId` and live NXOpen bodies in the work part."""
 
-# NX 2412's Python stubs declare instance methods without `self`, type enum members as int and give collections
-# no __iter__; these rules would only report those stub defects here. Everything else is still checked.
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
 # pyright: reportCallIssue=false, reportGeneralTypeIssues=false
 
@@ -52,5 +50,4 @@ class BodyResolver:
 
     @staticmethod
     def body_id(body: NXOpen.Body) -> BodyId:
-        # VERIFY (carried from C#): that JournalIdentifier survives save/close/reopen.
         return BodyId(body.JournalIdentifier)

@@ -11,15 +11,14 @@ if TYPE_CHECKING:
 def nx_error_code(ex: NXOpen.NXException) -> str:
     """The NX error code, as the stable code to log and put on a failed result: `NX-<code>`.
 
-    The NX 2412 Python stub exposes only `GetMessage()`; the binary also contains `ErrorCode`, so it is read
-    defensively until scripts/validate_runtime.py confirms it.
+    The stubs expose only `GetMessage()`, so `ErrorCode` is read defensively.
     """
     code = getattr(ex, "ErrorCode", None)
     return f"NX-{code}" if code is not None else "NX-UNKNOWN"
 
 
 def nx_error_detail(ex: NXOpen.NXException) -> str:
-    """`NX <code>: <message>`, the form the C# tools logged and showed."""
+    """`NX <code>: <message>`."""
     code = getattr(ex, "ErrorCode", "?")
     return f"NX {code}: {_message(ex)}"
 
