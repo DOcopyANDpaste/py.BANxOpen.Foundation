@@ -12,6 +12,19 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from banxopen.foundation.core.requirement_store import PartRequirementStore
     from banxopen.foundation.nx_adapters.body_resolver import BodyResolver
+    from banxopen.foundation.nx_adapters.custom_feature import (
+        add_curves_to_section,
+        commit_custom_feature,
+        core_unload_option,
+        create_custom_feature_data,
+        edited_custom_feature,
+        ensure_construction_feature,
+        find_construction_feature,
+        read_custom_attributes,
+        register_custom_feature_class,
+        replace_section_curves,
+        write_custom_attributes,
+    )
     from banxopen.foundation.nx_adapters.dialog_text import NxDialogText
     from banxopen.foundation.nx_adapters.errors import nx_error_code, nx_error_detail
     from banxopen.foundation.nx_adapters.expression_lock import expression_unlocked, find_expression, lock_expression
@@ -34,14 +47,25 @@ __all__ = [
     "NxLogHandler",
     "NxSessionContext",
     "UndoScope",
+    "add_curves_to_section",
+    "commit_custom_feature",
+    "core_unload_option",
+    "create_custom_feature_data",
     "create_requirement_store",
+    "edited_custom_feature",
+    "ensure_construction_feature",
     "expression_unlocked",
     "find_expression",
+    "find_construction_feature",
     "install_batch_logging",
     "install_nx_logging",
     "lock_expression",
     "nx_error_code",
     "nx_error_detail",
+    "read_custom_attributes",
+    "register_custom_feature_class",
+    "replace_section_curves",
+    "write_custom_attributes",
 ]
 
 _ADAPTERS = "banxopen.foundation.nx_adapters"
@@ -53,6 +77,17 @@ _LAZY = {
     "NxLogHandler": "nx_logging",
     "NxSessionContext": "session_context",
     "UndoScope": "undo_scope",
+    "add_curves_to_section": "custom_feature",
+    "commit_custom_feature": "custom_feature",
+    "core_unload_option": "custom_feature",
+    "create_custom_feature_data": "custom_feature",
+    "edited_custom_feature": "custom_feature",
+    "ensure_construction_feature": "custom_feature",
+    "find_construction_feature": "custom_feature",
+    "read_custom_attributes": "custom_feature",
+    "register_custom_feature_class": "custom_feature",
+    "replace_section_curves": "custom_feature",
+    "write_custom_attributes": "custom_feature",
     "expression_unlocked": "expression_lock",
     "find_expression": "expression_lock",
     "install_batch_logging": "nx_logging",

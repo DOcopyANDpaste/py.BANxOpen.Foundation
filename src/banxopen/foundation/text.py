@@ -52,6 +52,11 @@ class FoundationText:
     def requirement_name_claimed(self, name: str, identities: Iterable[str]) -> str:
         return f"Requirement name '{name}' is claimed by {', '.join(identities)}."
 
+    # ---- Custom features ----
+
+    def custom_feature_commit_failed(self, nx_detail: str) -> str:
+        return self._with_details("The feature could not be created or updated.", nx_detail)
+
     # ---- Confirmations ----
 
     @property

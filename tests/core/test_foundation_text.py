@@ -34,3 +34,10 @@ def test_codes_are_distinct():
 
     assert values
     assert len(values) == len(set(values))
+
+
+def test_custom_feature_commit_failure_carries_the_nx_detail():
+    text = FoundationText.DEFAULT.custom_feature_commit_failed("NX 123: refused")
+
+    assert text == "The feature could not be created or updated.\n\nDetails: NX 123: refused"
+    assert FoundationCodes.CUSTOM_FEATURE_COMMIT_FAILED == "CUSTOM_FEATURE_COMMIT_FAILED"
