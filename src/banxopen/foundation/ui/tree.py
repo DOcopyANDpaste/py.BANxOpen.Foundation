@@ -124,6 +124,8 @@ class TreeBinding[T]:
             self._nodes.append((node, row.value))
         for child in row.children:
             self._add(child, node)
+        if row.expanded and row.children:
+            node.Expand(NXOpen.BlockStyler.Node.ExpandOption.Expand)
 
     def _expand_roots(self) -> None:
         node = self._tree.RootNode

@@ -26,6 +26,8 @@ class TreeRow[T]:
     """`UNCHECKED` or `CHECKED` for a checkbox row; None leaves the node's state alone."""
     warning: bool = False
     """Drawn in the warning colour."""
+    expanded: bool = False
+    """Shown expanded (when it has children). Roots are expanded anyway unless the caller turns that off."""
 
 
 @dataclass(frozen=True, slots=True)

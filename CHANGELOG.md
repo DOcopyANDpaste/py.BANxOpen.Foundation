@@ -5,6 +5,7 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 ## [Unreleased]
 
 ### Added
+- `TreeRow.expanded` (ui kit, default `False`): `TreeBinding.show` expands that node once its children are in. Used to open every level of a filtered tree.
 - `guarded_handler(what, handler, fallback)` (ui kit): wraps a tree or list handler so an error is logged, its traceback written to the Listing Window and the user told, as `ui_callback` does for dialog callbacks.
 - `existing_bitmap(path)` (ui kit, pure): the path when the file exists, else `""` with a warning naming it. NX reports a missing Label bitmap with its own "unable to load bitmap" message box rather than an exception, so the path has to be checked before it reaches `Label.Bitmap`.
 

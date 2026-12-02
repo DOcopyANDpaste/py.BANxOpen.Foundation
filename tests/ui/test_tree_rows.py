@@ -15,3 +15,4 @@ def test_a_tree_row_defaults_to_a_plain_structural_node():
     assert row.children == ()
     assert row.state is None
     assert not row.warning
+    assert not row.expanded
