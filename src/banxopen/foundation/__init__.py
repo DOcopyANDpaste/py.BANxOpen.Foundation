@@ -20,6 +20,12 @@ from banxopen.foundation.core.standards import (
     read_standards_settings,
 )
 from banxopen.foundation.model.bodies import BodyInfo, BodyKind
+from banxopen.foundation.model.custom_features import (
+    CustomAttributeKind,
+    CustomAttributeSpec,
+    CustomFeatureError,
+    CustomFeatureSchema,
+)
 from banxopen.foundation.model.ids import BodyId
 from banxopen.foundation.model.requirements import (
     EqualsValueRule,
@@ -43,6 +49,10 @@ __all__ = [
     "BodyId",
     "BodyInfo",
     "BodyKind",
+    "CustomAttributeKind",
+    "CustomAttributeSpec",
+    "CustomFeatureError",
+    "CustomFeatureSchema",
     "EqualsValueRule",
     "FolderLocation",
     "FoundationCodes",
