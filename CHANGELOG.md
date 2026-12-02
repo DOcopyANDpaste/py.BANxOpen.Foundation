@@ -5,6 +5,19 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 ## [Unreleased]
 
 ### Added
+- NX custom features, reusable by any tool that wraps its feature as one. Shaped on the Siemens samples (Python CompositeCurve; C++ TelescopeMirror and BlockAndCylinder):
+  - pure: `CustomFeatureSchema`, `CustomAttributeSpec` (factories `string`, `logical`, `integer`, `double`, `expression`, `tag`), `CustomAttributeKind`, `CustomFeatureError`.
+  - core library (`banxopen.foundation.nx`):
+    - `register_custom_feature_class` runs every callback guarded. A failure is logged at error level, put on the feature with `LogDiagnostic` and returned to NX as 1.
+    - A second registration in one session is refused with a warning.
+    - `core_unload_option` (`AtTermination`).
+    - `ensure_construction_feature`, `find_construction_feature`, `replace_section_curves`, `add_curves_to_section`.
+  - feature data:
+    - `read_custom_attributes`.
+    - `create_custom_feature_data`: an expression is given as its formula and created as a system expression the feature owns.
+    - `write_custom_attributes` edits the edited feature's data in place.
+  - UI library: `edited_custom_feature`, `commit_custom_feature` (code `CUSTOM_FEATURE_COMMIT_FAILED`, text `custom_feature_commit_failed`).
+- `launch_dialog(..., edit=True|False)` (ui kit) launches in `DialogMode.Edit` / `Create`, for a custom feature's UI library.
 - `TreeRow.expanded` (ui kit, default `False`): `TreeBinding.show` expands that node once its children are in. Used to open every level of a filtered tree.
 - `guarded_handler(what, handler, fallback)` (ui kit): wraps a tree or list handler so an error is logged, its traceback written to the Listing Window and the user told, as `ui_callback` does for dialog callbacks.
 - `existing_bitmap(path)` (ui kit, pure): the path when the file exists, else `""` with a warning naming it. NX reports a missing Label bitmap with its own "unable to load bitmap" message box rather than an exception, so the path has to be checked before it reaches `Label.Bitmap`.
@@ -14,6 +27,7 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 - `TreeBinding.show` raises `TreeUnavailableError` when `CreateNode` returns `None` (a control that is not built). A `TypeError` from NX is not mapped to it: it is a coding error and surfaces as one.
 
 ### Changed
+- `purge_banxopen_modules` (developer loop) keeps `nx_adapters.custom_feature` loaded: it holds the custom feature callbacks registered for the session.
 - **Breaking:** `BodyInfo.volume` removed. Nothing read it, and measuring it (`NewMassProperties` per solid) was the most expensive part of every body scan.
 - **Breaking:** targets NX 2606 (Designcenter) and its embedded CPython 3.12. `requires-python` is now `==3.12.*` (was `==3.11.*`), and the code uses 3.12+ syntax (type-parameter generics such as `class OperationResult[T]`), so it no longer runs on NX 2412's Python 3.11.
 - Every module starts with `from __future__ import annotations`, enforced by ruff (`required-imports`). Python 3.12 evaluates annotations as soon as the code is run, so a class naming itself in an annotation, or a name imported only under `TYPE_CHECKING`, raised `NameError` on import (for example `from banxopen.foundation.nx import NxSessionContext`). Multi-exception `except` clauses are parenthesised again (`except A, B:` needs Python 3.14).

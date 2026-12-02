@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any, ParamSpec, Protocol
 
 import NXOpen
+import NXOpen.BlockStyler
 
 from banxopen.foundation.nx_adapters.dialog_text import NxDialogText
 from banxopen.foundation.ui.nx_messenger import NxMessenger
@@ -21,6 +22,8 @@ _log = logging.getLogger(__name__)
 
 
 class LaunchableDialog(Protocol):
+    theDialog: Any  # noqa: N815  (Styler-generated name: the NXOpen.BlockStyler.BlockDialog)
+
     def Launch(self) -> Any: ...  # noqa: N802  (Styler-generated name)
     def Dispose(self) -> None: ...  # noqa: N802
 
@@ -56,13 +59,20 @@ def guarded_handler(what: str, handler: Callable[..., Any], fallback: Any = None
     return run
 
 
-def launch_dialog(dialog_factory: Callable[[], LaunchableDialog], tool: str) -> None:
+def launch_dialog(dialog_factory: Callable[[], LaunchableDialog], tool: str, *, edit: bool | None = None) -> None:
     """Create, launch and always dispose a Styler-generated dialog. A failure to start is shown as
-    `NxDialogText.could_not_start(tool, ...)`."""
+    `NxDialogText.could_not_start(tool, ...)`.
+
+    `edit` launches a custom feature's UI library in `DialogMode.Edit` (True) or `Create` (False), as the Siemens
+    custom feature samples do; None is a plain `Launch()`."""
     dialog: LaunchableDialog | None = None
     try:
         dialog = dialog_factory()
-        dialog.Launch()
+        if edit is None:
+            dialog.Launch()
+        else:
+            modes = NXOpen.BlockStyler.BlockDialog.DialogMode
+            dialog.theDialog.LaunchInDialogMode(modes.Edit if edit else modes.Create)
     except Exception as ex:  # noqa: BLE001  (boundary)
         _log.exception("%s could not start", tool)
         NxMessenger().show_error(NxDialogText.DEFAULT.could_not_start(tool, str(ex)))

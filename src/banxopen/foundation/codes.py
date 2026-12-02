@@ -21,3 +21,5 @@ class FoundationCodes:
     """Also used by BANxOpen.SheetMetal when the requirements could not be written."""
     CANCELLED: Final = "CANCELLED"
     """The user declined a confirmation the library asked for (ui-kit `run_with_confirmation`)."""
+    CUSTOM_FEATURE_COMMIT_FAILED: Final = "CUSTOM_FEATURE_COMMIT_FAILED"
+    """NX refused to commit a custom feature (`commit_custom_feature`); the message carries the NX error."""
