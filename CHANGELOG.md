@@ -5,6 +5,8 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 ## [Unreleased]
 
 ### Added
+- `banxopen.foundation.testing.fake_nxopen()`: a stand-in for NXOpen, so tests import NX modules without NX and catch a wrong import name. It follows NX's rule that only namespaces with a .pyd of their own import (`NXOpen.Features.SheetMetal` does not), which is how the BA Bead core library failed to load in NX 2606.
+- `find_expression(part, name)` (`banxopen.foundation.nx`): a part's expression by name, or None. Moved here from SheetMetal, where the bead tool and the requirements both used it.
 - NX custom features, reusable by any tool that wraps its feature as one. Shaped on the Siemens samples (Python CompositeCurve; C++ TelescopeMirror and BlockAndCylinder):
   - pure: `CustomFeatureSchema`, `CustomAttributeSpec` (factories `string`, `logical`, `integer`, `double`, `expression`, `tag`), `CustomAttributeKind`, `CustomFeatureError`.
   - core library (`banxopen.foundation.nx`):

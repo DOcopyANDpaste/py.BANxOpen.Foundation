@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     )
     from banxopen.foundation.nx_adapters.dialog_text import NxDialogText
     from banxopen.foundation.nx_adapters.errors import nx_error_code, nx_error_detail
-    from banxopen.foundation.nx_adapters.expression_lock import expression_unlocked, lock_expression
+    from banxopen.foundation.nx_adapters.expression_lock import expression_unlocked, find_expression, lock_expression
     from banxopen.foundation.nx_adapters.nx_logging import (
         LogSettings,
         LogTarget,
@@ -56,6 +56,7 @@ __all__ = [
     "ensure_construction_feature",
     "expression_unlocked",
     "find_construction_feature",
+    "find_expression",
     "install_batch_logging",
     "install_nx_logging",
     "lock_expression",
@@ -88,6 +89,7 @@ _LAZY = {
     "replace_section_curves": "custom_feature",
     "write_custom_attributes": "custom_feature",
     "expression_unlocked": "expression_lock",
+    "find_expression": "expression_lock",
     "install_batch_logging": "nx_logging",
     "install_nx_logging": "nx_logging",
     "lock_expression": "expression_lock",
