@@ -63,6 +63,7 @@ def test_nx_api_names_are_pinned():
         "expression_unlocked",
         "find_expression",
         "find_construction_feature",
+        "find_expression",
         "install_batch_logging",
         "install_nx_logging",
         "lock_expression",

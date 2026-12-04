@@ -57,6 +57,7 @@ __all__ = [
     "expression_unlocked",
     "find_expression",
     "find_construction_feature",
+    "find_expression",
     "install_batch_logging",
     "install_nx_logging",
     "lock_expression",

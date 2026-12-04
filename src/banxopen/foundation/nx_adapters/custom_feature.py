@@ -8,7 +8,13 @@ Follows the Siemens samples in UGOPEN/SampleNXOpenApplications:
 - C++ BlockAndCylinder: an edit writes the edited feature's own data in place.
 
 This module keeps the registered callbacks alive for the whole NX session, so the developer purge leaves it loaded
-(`purge_banxopen_modules`)."""
+(`purge_banxopen_modules`).
+
+A core library runs in a Python interpreter of its own, which NX starts when a part first needs the class. Keep its
+import chain thin: NXOpen, this module and the feature's own building code; no services, configuration or data
+loading. Never `import` an NXOpen namespace that has no .pyd of its own (`NXOpen.Features.SheetMetal` lives inside
+NXOpen_Features.pyd): it can fail in that interpreter (`ModuleNotFoundError`) although it works in the dialog's. Take
+such a type from the object instead, e.g. `type(builder).HeightSideOptions`."""
 
 # NX 2412's Python stubs declare instance methods without `self`, type enum members as int and refuse None for a null
 # object; these rules would only report those stub defects here.
