@@ -276,7 +276,10 @@ class NxPartRequirementStore:
 
     def _create(self, spec: RequirementSpec) -> None:
         name = requirement_name(spec)
-        builder = self._work_part.Requirements.CreateRequirementBuilder(None)
+        # A typed null, not None: the Python binding refuses None here ("Expecting NXOpen.Validate.Requirement type,
+        # found NoneType"), as Siemens' samples show for builders (CreateNodeBuilder(NXOpen.Schematic.Node.Null)).
+        # The stubs leave `.Null` out.
+        builder = self._work_part.Requirements.CreateRequirementBuilder(NXOpen.Validate.Requirement.Null)
         try:
             builder.RequirementTypeOption = _Builder.RequirementTypeOptions.ValidationLimit
             builder.Name = name
