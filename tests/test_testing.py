@@ -24,15 +24,16 @@ def test_a_namespace_inside_another_pyd_cannot_be_imported():
 
 def test_modules_imported_inside_are_unloaded_afterwards():
     with fake_nxopen():
-        importlib.import_module("banxopen.foundation.nx_adapters.undo_scope")
+        importlib.import_module("banxopen.foundation.nx_adapters.custom_feature")
     assert "NXOpen" not in sys.modules
-    assert "banxopen.foundation.nx_adapters.undo_scope" not in sys.modules
+    assert "banxopen.foundation.nx_adapters.custom_feature" not in sys.modules
 
 
 def test_every_nx_module_of_foundation_imports():
     with fake_nxopen():
         for module in (
             "banxopen.foundation.nx_adapters.body_resolver",
+            "banxopen.foundation.nx_adapters.custom_feature",
             "banxopen.foundation.nx_adapters.expression_lock",
             "banxopen.foundation.nx_adapters.requirement_store",
             "banxopen.foundation.nx_adapters.session_context",
