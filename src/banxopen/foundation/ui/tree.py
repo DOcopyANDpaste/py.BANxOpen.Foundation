@@ -87,6 +87,17 @@ class TreeBinding[T]:
         for node, value in self._nodes:
             node.SetState(state_of(value))
 
+    def read_states(self) -> list[tuple[T, int | None]]:
+        """What NX holds now, node by node: (value, `GetState`), None where the node cannot answer. For checking that a
+        state written in a callback is still there afterwards."""
+        states: list[tuple[T, int | None]] = []
+        for node, value in self._nodes:
+            try:
+                states.append((value, int(node.GetState())))
+            except NXOpen.NXException:
+                states.append((value, None))
+        return states
+
     def is_stale(self) -> bool:
         """True when NX emptied the tree behind this binding (e.g. a cancelled on-the-fly sketch rolled it back). Show
         it again; never write through it."""
