@@ -6,6 +6,7 @@ NX operations are in `banxopen.foundation.nx`; the Block UI kit is in `banxopen.
 from __future__ import annotations
 
 from banxopen.foundation.codes import FoundationCodes
+from banxopen.foundation.core.config_search import CONFIG_SEARCH_VARIABLES, ConfigSearch, find_config_root
 from banxopen.foundation.core.gate_rule import GateRule
 from banxopen.foundation.core.requirement_diff import RequirementDiff
 from banxopen.foundation.core.requirement_store import PartRequirementStore
@@ -26,12 +27,14 @@ from banxopen.foundation.model.results import OperationResult
 from banxopen.foundation.model.rules import RuleDecision, RuleOutcome
 from banxopen.foundation.text import FoundationText
 
-__version__ = "1.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
+    "CONFIG_SEARCH_VARIABLES",
     "BodyId",
     "BodyInfo",
     "BodyKind",
+    "ConfigSearch",
     "EqualsValueRule",
     "FoundationCodes",
     "FoundationText",
@@ -50,4 +53,5 @@ __all__ = [
     "SetOfValuesRule",
     "StoredRequirement",
     "__version__",
+    "find_config_root",
 ]

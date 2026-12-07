@@ -16,6 +16,8 @@ def test_pure_api_names_are_pinned():
         "BodyId",
         "BodyInfo",
         "BodyKind",
+        "CONFIG_SEARCH_VARIABLES",
+        "ConfigSearch",
         "EqualsValueRule",
         "FoundationCodes",
         "FoundationText",
@@ -34,6 +36,7 @@ def test_pure_api_names_are_pinned():
         "SetOfValuesRule",
         "StoredRequirement",
         "__version__",
+        "find_config_root",
     }
 
 
@@ -48,6 +51,7 @@ def test_nx_api_names_are_pinned():
         "UndoScope",
         "create_requirement_store",
         "expression_unlocked",
+        "find_expression",
         "install_batch_logging",
         "install_nx_logging",
         "lock_expression",

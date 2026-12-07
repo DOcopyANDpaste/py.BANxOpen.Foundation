@@ -1,4 +1,4 @@
-"""Expressions a tool owns are locked against hand edits and unlocked only for the tool's own edit."""
+"""Expressions a tool owns: found by name, locked against hand edits and unlocked only for the tool's own edit."""
 
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
 # pyright: reportCallIssue=false, reportGeneralTypeIssues=false
@@ -34,3 +34,9 @@ def expression_unlocked(expression: NXOpen.Expression) -> Iterator[NXOpen.Expres
 def lock_expression(expression: NXOpen.Expression) -> None:
     """Lock `expression` against hand edits."""
     expression.IsNoEdit = True
+
+
+def find_expression(part: NXOpen.Part, name: str) -> NXOpen.Expression | None:
+    """The part's expression named `name`, or None. By name rather than FindObject-and-catch: that catch would also
+    swallow an unrelated failure."""
+    return next((e for e in part.Expressions if e.Name == name), None)

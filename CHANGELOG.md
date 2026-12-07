@@ -2,9 +2,14 @@
 
 All notable changes to the public API (`banxopen.foundation`, `banxopen.foundation.nx`, `banxopen.foundation.ui`). Versioning is semantic, measured on the public API.
 
-## [Unreleased]
+## [1.0.0] - Unreleased (first release to users)
+
+The first release of BANxOpen Foundation to users, shipped with the Material Assignment tool. From here on, versions follow semantic versioning measured on the public API.
 
 ### Added
+- `find_config_root(folder, accept)`, `ConfigSearch`, `CONFIG_SEARCH_VARIABLES` (pure): where every tool looks for its configuration, in NX's own order (`UGII_USER_DIR`, then `UGII_GROUP_DIR`, then `UGII_SITE_DIR`), with every place tried for the message.
+- `find_expression(part, name)` (`banxopen.foundation.nx`): a part's expression by name, or None.
+- `banxopen.foundation.testing.fake_nxopen()`: a stand-in for NXOpen, so tests import NX modules without NX and catch a wrong import name. It refuses an NXOpen namespace that has no .pyd of its own, as NX does.
 - `TreeRow.expanded` (ui kit, default `False`): `TreeBinding.show` expands that node once its children are in. Used to open every level of a filtered tree.
 - `guarded_handler(what, handler, fallback)` (ui kit): wraps a tree or list handler so an error is logged, its traceback written to the Listing Window and the user told, as `ui_callback` does for dialog callbacks.
 - `existing_bitmap(path)` (ui kit, pure): the path when the file exists, else `""` with a warning naming it. NX reports a missing Label bitmap with its own "unable to load bitmap" message box rather than an exception, so the path has to be checked before it reaches `Label.Bitmap`.
@@ -19,23 +24,27 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 - **Breaking:** targets NX 2606 (Designcenter) and its embedded CPython 3.12. `requires-python` is now `==3.12.*` (was `==3.11.*`), and the code uses 3.12+ syntax (type-parameter generics such as `class OperationResult[T]`), so it no longer runs on NX 2412's Python 3.11.
 - Every module starts with `from __future__ import annotations`, enforced by ruff (`required-imports`). Python 3.12 evaluates annotations as soon as the code is run, so a class naming itself in an annotation, or a name imported only under `TYPE_CHECKING`, raised `NameError` on import (for example `from banxopen.foundation.nx import NxSessionContext`). Multi-exception `except` clauses are parenthesised again (`except A, B:` needs Python 3.14).
 
-## [1.1.0] - 2026-10-28
+## Pre-release history
 
-### Added
+Development versions before the first release to users; kept for reference.
+
+### Pre-release 1.1.0 - 2026-10-28
+
+#### Added
 - ui-kit trees and menus, shared by the Material Assignment and Bead tools, which each had their own C# `TreeBinding`:
   - pure values: `TreeRow` (text, value, columns, children, checkbox `state`, `warning`), `MenuItem`, `SEPARATOR`,
     `CHECKED` / `UNCHECKED`;
   - NX: `TreeBinding` (`show`, `resolve`, `resolve_selected`, `resolve_selected_or`, `set_states`, `is_stale`),
     `TreeUnavailableError`, `show_menu`.
 
-## [1.0.1] - 2026-10-28
+### Pre-release 1.0.1 - 2026-10-28
 
-### Fixed
+#### Fixed
 - Ship the PEP 561 `py.typed` marker, so downstream repos (Materials) can type-check against Foundation in pyright strict mode.
 
-## [1.0.0] - 2026-10-28
+### Pre-release 1.0.0 - 2026-10-28
 
-### Added
+#### Added
 - Python port of C# BANxOpen.Foundation for NX 2412 (CPython 3.11).
 - `OperationResult[T]` with a confirmation flow (`confirm`, `needs_confirmation`, `question`).
 - ui-kit: `Messenger`, `run_with_confirmation`, `NxMessenger`, `ui_callback`, `launch_dialog`, `BlockReader`.

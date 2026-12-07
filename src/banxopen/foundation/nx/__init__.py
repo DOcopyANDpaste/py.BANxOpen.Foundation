@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from banxopen.foundation.nx_adapters.body_resolver import BodyResolver
     from banxopen.foundation.nx_adapters.dialog_text import NxDialogText
     from banxopen.foundation.nx_adapters.errors import nx_error_code, nx_error_detail
-    from banxopen.foundation.nx_adapters.expression_lock import expression_unlocked, lock_expression
+    from banxopen.foundation.nx_adapters.expression_lock import expression_unlocked, find_expression, lock_expression
     from banxopen.foundation.nx_adapters.nx_logging import (
         LogSettings,
         LogTarget,
@@ -36,6 +36,7 @@ __all__ = [
     "UndoScope",
     "create_requirement_store",
     "expression_unlocked",
+    "find_expression",
     "install_batch_logging",
     "install_nx_logging",
     "lock_expression",
@@ -53,6 +54,7 @@ _LAZY = {
     "NxSessionContext": "session_context",
     "UndoScope": "undo_scope",
     "expression_unlocked": "expression_lock",
+    "find_expression": "expression_lock",
     "install_batch_logging": "nx_logging",
     "install_nx_logging": "nx_logging",
     "lock_expression": "expression_lock",
