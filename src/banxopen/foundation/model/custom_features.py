@@ -18,6 +18,10 @@ class CustomAttributeKind(StrEnum):
     """An expression the custom feature owns. Written as a formula (str); read back as the `NXOpen.Expression`."""
     TAG = "tag"
     """Any NX object, e.g. a Section. Read and written as the object."""
+    TAG_ARRAY = "tag_array"
+    """A list of NX objects, e.g. a feature's input curves (as Siemens' TelescopeMirror stores them). Read and written
+    as a list. Prefer it to a Section built in code: such a Section cannot be re-evaluated once NX has rolled the model
+    back ("Missing section string")."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +64,10 @@ class CustomAttributeSpec:
     @staticmethod
     def tag(name: str, *, mandatory_input: bool = True) -> CustomAttributeSpec:
         return CustomAttributeSpec(name, CustomAttributeKind.TAG, mandatory_input=mandatory_input)
+
+    @staticmethod
+    def tag_array(name: str, *, mandatory_input: bool = True) -> CustomAttributeSpec:
+        return CustomAttributeSpec(name, CustomAttributeKind.TAG_ARRAY, mandatory_input=mandatory_input)
 
 
 @dataclass(frozen=True, slots=True)

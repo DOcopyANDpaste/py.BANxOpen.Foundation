@@ -14,9 +14,18 @@ SCHEMA = CustomFeatureSchema(
         CustomAttributeSpec.logical("flipped"),
         CustomAttributeSpec.integer("count"),
         CustomAttributeSpec.double("ratio"),
+        CustomAttributeSpec.tag_array("curves"),
     ),
 )
-VALID = {"section": object(), "spec_id": "B1", "height": "Bead_B1_Depth", "flipped": False, "count": 2, "ratio": 0.5}
+VALID = {
+    "section": object(),
+    "spec_id": "B1",
+    "height": "Bead_B1_Depth",
+    "flipped": False,
+    "count": 2,
+    "ratio": 0.5,
+    "curves": [object(), object()],
+}
 
 
 def test_every_kind_has_nx_accessors():
@@ -80,3 +89,17 @@ def test_run_guarded_reports_and_returns_one_when_the_body_raises():
 
     assert run_guarded(body, reported.append) == 1
     assert reported == [error]
+
+
+def test_a_tag_array_is_a_non_empty_list_of_nx_objects():
+    assert value_problems(SCHEMA, {**VALID, "curves": (object(),)}) == []
+    expected = "must be a non-empty list of NX objects"
+    for bad in ([], [object(), None], object()):
+        problems = value_problems(SCHEMA, {**VALID, "curves": bad})
+        assert len(problems) == 1 and expected in problems[0], bad
+
+
+def test_a_tag_array_is_a_mandatory_input_by_default():
+    spec = CustomAttributeSpec.tag_array("curves")
+    assert spec.kind is CustomAttributeKind.TAG_ARRAY and spec.mandatory_input
+    assert ACCESSORS[spec.kind].type_member == "TagVla"
