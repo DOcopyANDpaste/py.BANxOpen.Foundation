@@ -199,7 +199,10 @@ def read_custom_attributes(feature: NXOpen.Features.CustomFeature, schema: Custo
         accessors = ACCESSORS[spec.kind]
         if not data.HasCustomAttribute(spec.name, _attribute_type(spec)):
             raise CustomFeatureError(f"{feature.JournalIdentifier} has no {spec.kind} attribute '{spec.name}'.")
-        values[spec.name] = getattr(data, accessors.by_name)(spec.name).Value
+        attribute = getattr(data, accessors.by_name)(spec.name)
+        values[spec.name] = (
+            list(attribute.GetValues()) if spec.kind is CustomAttributeKind.TAG_ARRAY else attribute.Value
+        )
     return values
 
 
@@ -218,7 +221,7 @@ def create_custom_feature_data(
         value = values[spec.name]
         if spec.kind is CustomAttributeKind.EXPRESSION:
             value = _create_expression(part, spec, value)
-        attribute.Value = value
+        _set(attribute, spec, value)
         created.append(attribute)
     cf_class = NXOpen.Session.GetSession().CustomFeatureClassManager.GetClassFromName(schema.class_name)
     return part.Features.CustomFeatureDataCollection.CreateData(cf_class, created)
@@ -238,7 +241,15 @@ def write_custom_attributes(
             part = feature.OwningPart
             part.Expressions.EditExpressionWithUnits(attribute.Value, _unit(part, spec), value)
         else:
-            attribute.Value = value
+            _set(attribute, spec, value)
+
+
+def _set(attribute: Any, spec: CustomAttributeSpec, value: Any) -> None:
+    """A tag array is written with `SetValues`; every other kind through `Value`."""
+    if spec.kind is CustomAttributeKind.TAG_ARRAY:
+        attribute.SetValues(list(value))
+    else:
+        attribute.Value = value
 
 
 def _check(schema: CustomFeatureSchema, values: Mapping[str, Any], *, partial: bool) -> None:

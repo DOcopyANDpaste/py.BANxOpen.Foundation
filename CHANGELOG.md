@@ -10,6 +10,7 @@ The first release of BANxOpen Foundation to users, shipped with the Material Ass
 - `find_config_root(folder, accept)`, `ConfigSearch`, `CONFIG_SEARCH_VARIABLES` (pure): where every tool looks for its configuration, in NX's own order (`UGII_USER_DIR`, then `UGII_GROUP_DIR`, then `UGII_SITE_DIR`), with every place tried for the message.
 - `find_expression(part, name)` (`banxopen.foundation.nx`): a part's expression by name, or None.
 - `banxopen.foundation.testing.fake_nxopen()`: a stand-in for NXOpen, so tests import NX modules without NX and catch a wrong import name. It refuses an NXOpen namespace that has no .pyd of its own, as NX does.
+- Custom features: a tag-array attribute kind (`CustomAttributeKind.TAG_ARRAY`, `CustomAttributeSpec.tag_array`, NX `CustomTagArrayAttribute`, read and written as a list). It holds a feature's input curves, as Siemens' TelescopeMirror does. A Section built in code and stored on the feature cannot be re-evaluated once NX rolls the model back (`Missing section string`), which broke the BA Bead's Edit with Rollback in NX 2606.
 - NX custom features, reusable by any tool that wraps its feature as one. Shaped on the Siemens samples (Python CompositeCurve; C++ TelescopeMirror and BlockAndCylinder):
   - pure: `CustomFeatureSchema`, `CustomAttributeSpec` (factories `string`, `logical`, `integer`, `double`, `expression`, `tag`), `CustomAttributeKind`, `CustomFeatureError`.
   - core library (`banxopen.foundation.nx`):

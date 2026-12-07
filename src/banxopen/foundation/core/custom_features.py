@@ -36,6 +36,9 @@ ACCESSORS: Mapping[CustomAttributeKind, AttributeAccessors] = {
         "CreateCustomExpressionAttribute", "CustomExpressionAttributeByName", "Expression"
     ),
     CustomAttributeKind.TAG: AttributeAccessors("CreateCustomTagAttribute", "CustomTagAttributeByName", "Tag"),
+    CustomAttributeKind.TAG_ARRAY: AttributeAccessors(
+        "CreateCustomTagArrayAttribute", "CustomTagArrayAttributeByName", "TagVla"
+    ),
 }
 
 
@@ -70,6 +73,9 @@ def _kind_problem(kind: CustomAttributeKind, value: object) -> str | None:
             return None if isinstance(value, str) and value.strip() else "must be a non-empty formula"
         case CustomAttributeKind.TAG:
             return None if value is not None else "must be an NX object"
+        case CustomAttributeKind.TAG_ARRAY:
+            ok = isinstance(value, list | tuple) and len(value) > 0 and all(v is not None for v in value)  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType]
+            return None if ok else "must be a non-empty list of NX objects"
 
 
 def run_guarded(body: Callable[[], None], on_error: Callable[[Exception], None]) -> int:
