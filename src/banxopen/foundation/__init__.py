@@ -42,7 +42,7 @@ from banxopen.foundation.model.results import OperationResult
 from banxopen.foundation.model.rules import RuleDecision, RuleOutcome
 from banxopen.foundation.text import FoundationText
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "STANDARDS_FILE",

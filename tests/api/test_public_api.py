@@ -66,7 +66,6 @@ def test_nx_api_names_are_pinned():
         "edited_custom_feature",
         "ensure_construction_feature",
         "expression_unlocked",
-        "find_expression",
         "find_construction_feature",
         "find_expression",
         "install_batch_logging",
