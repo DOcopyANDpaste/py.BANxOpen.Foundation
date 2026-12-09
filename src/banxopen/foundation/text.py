@@ -66,6 +66,11 @@ class FoundationText:
     def standards_folder_rejected(self, variable: str, root: str, folder: str, expected: str) -> str:
         return f"{variable} is set to {root}, but {folder} is not {expected}."
 
+    # ---- Custom features ----
+
+    def custom_feature_commit_failed(self, nx_detail: str) -> str:
+        return self._with_details("The feature could not be created or updated.", nx_detail)
+
     # ---- Confirmations ----
 
     @property
