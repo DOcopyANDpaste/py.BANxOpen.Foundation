@@ -46,4 +46,5 @@ NX's Python stubs have defects (found in NX 2412's; recheck them against NX 2606
 ## In NX
 
 1. Run `scripts/smoke_foundation.py` via Alt+F8 on a part with bodies and C#-written `BA_REQ` requirements. It is read-only and reports to the Listing Window.
-2. For deployment, `src/banxopen/foundation` is copied to `<root>\lib\banxopen\foundation`. That root is on `UGII_PYTHONPATH` (see the `nxopen-python-library` skill, runtime-and-deployment).
+2. For deployment, `src/banxopen/foundation` is copied to `<custom dir>\lib\banxopen\foundation`, where `<custom dir>` is listed in NX's `custom_dirs.dat`; each tool's launcher in `<custom dir>\application` puts `<custom dir>\lib` on `sys.path` (see the `nxopen-python-library` skill, runtime-and-deployment).
+3. `standards.json` ships with the package: it names the environment variable holding each module's standards folder (`NX_ENV_MATERIAL`, `NX_ENV_SHEETMETAL`). Set those variables for the NX session; edit the file to rename them.

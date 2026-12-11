@@ -52,6 +52,20 @@ class FoundationText:
     def requirement_name_claimed(self, name: str, identities: Iterable[str]) -> str:
         return f"Requirement name '{name}' is claimed by {', '.join(identities)}."
 
+    # ---- Standards folders ----
+
+    def standards_file_invalid(self, path: str, detail: str) -> str:
+        return f"The standards variable file {path} cannot be used: {detail}."
+
+    def standards_module_not_configured(self, module: str, path: str) -> str:
+        return f'{path} names no environment variable for \'{module}\'. Add an entry such as "{module}": "NX_ENV_...".'
+
+    def standards_variable_not_set(self, module: str, variable: str) -> str:
+        return f"{variable} is not set. Set it for this NX session to the {module} standards folder, then restart NX."
+
+    def standards_folder_rejected(self, variable: str, value: str, expected: str) -> str:
+        return f"{variable} is set to {value}, which is not {expected}."
+
     # ---- Confirmations ----
 
     @property

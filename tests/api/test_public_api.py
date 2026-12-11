@@ -16,8 +16,6 @@ def test_pure_api_names_are_pinned():
         "BodyId",
         "BodyInfo",
         "BodyKind",
-        "CONFIG_SEARCH_VARIABLES",
-        "ConfigSearch",
         "EqualsValueRule",
         "FoundationCodes",
         "FoundationText",
@@ -33,10 +31,13 @@ def test_pure_api_names_are_pinned():
         "RequirementValueType",
         "RuleDecision",
         "RuleOutcome",
+        "STANDARDS_FILE",
         "SetOfValuesRule",
+        "StandardsFolderError",
         "StoredRequirement",
         "__version__",
-        "find_config_root",
+        "find_standards_folder",
+        "standards_variable",
     }
 
 

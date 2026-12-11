@@ -7,7 +7,7 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 The first release of BANxOpen Foundation to users, shipped with the Material Assignment tool. From here on, versions follow semantic versioning measured on the public API.
 
 ### Added
-- `find_config_root(folder, accept)`, `ConfigSearch`, `CONFIG_SEARCH_VARIABLES` (pure): where every tool looks for its configuration, in NX's own order (`UGII_USER_DIR`, then `UGII_GROUP_DIR`, then `UGII_SITE_DIR`), with every place tried for the message.
+- `find_standards_folder(module, accept, expected)`, `standards_variable(module)`, `StandardsFolderError`, `STANDARDS_FILE` (pure): where every module finds its standards folder. Each module has its own environment variable, set for the NX session; which variable is read from `standards.json`, deployed inside Foundation (`MATERIAL` → `NX_ENV_MATERIAL`, `SHEETMETAL` → `NX_ENV_SHEETMETAL`), so a site can rename them without a code change. The variable holds the folder itself. No fallback: an unset variable, or a folder the module does not accept, is an error naming the variable.
 - `find_expression(part, name)` (`banxopen.foundation.nx`): a part's expression by name, or None.
 - `banxopen.foundation.testing.fake_nxopen()`: a stand-in for NXOpen, so tests import NX modules without NX and catch a wrong import name. It refuses an NXOpen namespace that has no .pyd of its own, as NX does.
 - `TreeRow.expanded` (ui kit, default `False`): `TreeBinding.show` expands that node once its children are in. Used to open every level of a filtered tree.
