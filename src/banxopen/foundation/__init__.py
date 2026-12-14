@@ -12,8 +12,10 @@ from banxopen.foundation.core.requirement_store import PartRequirementStore
 from banxopen.foundation.core.standards import (
     STANDARDS_FILE,
     StandardsFolderError,
+    StandardsSettings,
+    VariableReader,
     find_standards_folder,
-    standards_variable,
+    read_standards_settings,
 )
 from banxopen.foundation.model.bodies import BodyInfo, BodyKind
 from banxopen.foundation.model.ids import BodyId
@@ -56,8 +58,10 @@ __all__ = [
     "RuleOutcome",
     "SetOfValuesRule",
     "StandardsFolderError",
+    "StandardsSettings",
     "StoredRequirement",
+    "VariableReader",
     "__version__",
     "find_standards_folder",
-    "standards_variable",
+    "read_standards_settings",
 ]

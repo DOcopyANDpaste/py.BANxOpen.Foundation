@@ -34,10 +34,12 @@ def test_pure_api_names_are_pinned():
         "STANDARDS_FILE",
         "SetOfValuesRule",
         "StandardsFolderError",
+        "StandardsSettings",
+        "VariableReader",
         "StoredRequirement",
         "__version__",
         "find_standards_folder",
-        "standards_variable",
+        "read_standards_settings",
     }
 
 
@@ -57,6 +59,7 @@ def test_nx_api_names_are_pinned():
         "install_nx_logging",
         "lock_expression",
         "nx_error_code",
+        "nx_environment_variable",
         "nx_error_detail",
     }
 

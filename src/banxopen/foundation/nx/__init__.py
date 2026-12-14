@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from banxopen.foundation.core.requirement_store import PartRequirementStore
     from banxopen.foundation.nx_adapters.body_resolver import BodyResolver
     from banxopen.foundation.nx_adapters.dialog_text import NxDialogText
+    from banxopen.foundation.nx_adapters.environment import nx_environment_variable
     from banxopen.foundation.nx_adapters.errors import nx_error_code, nx_error_detail
     from banxopen.foundation.nx_adapters.expression_lock import expression_unlocked, find_expression, lock_expression
     from banxopen.foundation.nx_adapters.nx_logging import (
@@ -40,6 +41,7 @@ __all__ = [
     "install_batch_logging",
     "install_nx_logging",
     "lock_expression",
+    "nx_environment_variable",
     "nx_error_code",
     "nx_error_detail",
 ]
@@ -58,6 +60,7 @@ _LAZY = {
     "install_batch_logging": "nx_logging",
     "install_nx_logging": "nx_logging",
     "lock_expression": "expression_lock",
+    "nx_environment_variable": "environment",
     "nx_error_code": "errors",
     "nx_error_detail": "errors",
 }

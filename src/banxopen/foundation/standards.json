@@ -1,4 +1,7 @@
 {
-  "MATERIAL": "NX_ENV_MATERIAL",
-  "SHEETMETAL": "NX_ENV_SHEETMETAL"
+  "variable": "STANDARDS_DIR",
+  "folders": {
+    "MATERIAL": "MATERIAL",
+    "SHEETMETAL": "SHEETMETAL"
+  }
 }
