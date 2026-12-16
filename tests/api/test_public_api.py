@@ -17,6 +17,7 @@ def test_pure_api_names_are_pinned():
         "BodyInfo",
         "BodyKind",
         "EqualsValueRule",
+        "FolderLocation",
         "FoundationCodes",
         "FoundationText",
         "GateRule",
@@ -38,6 +39,7 @@ def test_pure_api_names_are_pinned():
         "VariableReader",
         "StoredRequirement",
         "__version__",
+        "find_settings_folder",
         "find_standards_folder",
         "read_standards_settings",
     }

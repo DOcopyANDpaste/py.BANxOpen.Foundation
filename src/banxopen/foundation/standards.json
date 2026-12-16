@@ -1,7 +1,17 @@
 {
-  "variable": "STANDARDS_DIR",
-  "folders": {
-    "MATERIAL": "MATERIAL",
-    "SHEETMETAL": "SHEETMETAL"
+  "settings": {
+    "variable": "UGII_SITE_DIR",
+    "folder": "Settings",
+    "folders": {
+      "MATERIAL": "MATERIAL",
+      "SHEETMETAL": "SHEETMETAL"
+    }
+  },
+  "standards": {
+    "variable": "STANDARDS_DIR",
+    "folders": {
+      "MATERIAL": "MATERIAL",
+      "SHEETMETAL": "SHEETMETAL"
+    }
   }
 }

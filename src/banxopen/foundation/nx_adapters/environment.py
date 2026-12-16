@@ -1,10 +1,11 @@
 """NX session environment variables, read through NX rather than `os.environ`: a variable set for the NX session only
-(STANDARDS_DIR) may not be in the Python process's environment.
+(STANDARDS_DIR, UGII_SITE_DIR) may not be in the Python process's environment.
 
 Not verified in NX 2606 yet; each point is traced at info level with "[verify]" so the syslog answers it:
   1. `Session.GetEnvironmentVariableValue` is an instance method (the stub declares it without `self`).
   2. What it does for a variable that is not set: returns "" (assumed), or raises NXException.
   3. Whether NX sees variables that Python's `os.environ` does not (the reason this exists).
+  4. That NX returns UGII_SITE_DIR whether it comes from the launch .bat or from NX's own ugii_env.
 Once verified, drop the traces that are no longer needed.
 """
 

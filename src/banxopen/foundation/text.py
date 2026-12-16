@@ -55,13 +55,13 @@ class FoundationText:
     # ---- Standards folders ----
 
     def standards_file_invalid(self, path: str, detail: str) -> str:
-        return f"The standards settings file {path} cannot be used: {detail}."
+        return f"The BANxOpen folder settings file {path} cannot be used: {detail}."
 
-    def standards_module_not_configured(self, module: str, path: str) -> str:
-        return f"{path} names no standards folder for '{module}'. Add it under \"folders\"."
+    def standards_module_not_configured(self, module: str, section: str, path: str) -> str:
+        return f'{path} names no {section} folder for \'{module}\'. Add it under "{section}" > "folders".'
 
     def standards_variable_not_set(self, variable: str) -> str:
-        return f"{variable} is not set. Set it for this NX session to the standards folder, then restart NX."
+        return f"{variable} is not set. Set it for this NX session, then restart NX."
 
     def standards_folder_rejected(self, variable: str, root: str, folder: str, expected: str) -> str:
         return f"{variable} is set to {root}, but {folder} is not {expected}."

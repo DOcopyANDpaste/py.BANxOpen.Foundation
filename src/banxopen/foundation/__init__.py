@@ -11,9 +11,11 @@ from banxopen.foundation.core.requirement_diff import RequirementDiff
 from banxopen.foundation.core.requirement_store import PartRequirementStore
 from banxopen.foundation.core.standards import (
     STANDARDS_FILE,
+    FolderLocation,
     StandardsFolderError,
     StandardsSettings,
     VariableReader,
+    find_settings_folder,
     find_standards_folder,
     read_standards_settings,
 )
@@ -42,6 +44,7 @@ __all__ = [
     "BodyInfo",
     "BodyKind",
     "EqualsValueRule",
+    "FolderLocation",
     "FoundationCodes",
     "FoundationText",
     "GateRule",
@@ -62,6 +65,7 @@ __all__ = [
     "StoredRequirement",
     "VariableReader",
     "__version__",
+    "find_settings_folder",
     "find_standards_folder",
     "read_standards_settings",
 ]
