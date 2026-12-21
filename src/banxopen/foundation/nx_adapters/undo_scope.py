@@ -57,15 +57,20 @@ def trace_undo_marks(session: NXOpen.Session, when: str) -> None:
     dialog's Apply deletes the marks the dialog framework set. A trace must never fail the operation it watches."""
     try:
         marks: list[tuple[int, str]] = []
+        empty = 0
         for visibility in (NXOpen.Session.MarkVisibility.Visible, NXOpen.Session.MarkVisibility.Invisible):
-            marks.extend((m.Id, str(visibility).rsplit(".", 1)[-1]) for m in session.GetAllUndoMarks(visibility))
-        lines = []
+            for m in session.GetAllUndoMarks(visibility) or []:
+                if m is None:  # NX 2606 lists None entries after a requirement write cleared the undo list
+                    empty += 1
+                else:
+                    marks.append((m.Id, str(visibility).rsplit(".", 1)[-1]))
+        lines = [f"  ({empty} empty entries)"] if empty else []
         for mark_id, visibility in sorted(marks):
             try:
                 name = session.GetUndoMarkName(mark_id)
             except NXOpen.NXException as ex:
                 name = f"<name unreadable: {nx_error_detail(ex)}>"
             lines.append(f"  {mark_id} {visibility} '{name}'")
-        _log.debug("TRACE undo marks %s: %d\n%s", when, len(lines), "\n".join(lines))
+        _log.debug("TRACE undo marks %s: %d\n%s", when, len(marks), "\n".join(lines))
     except Exception as ex:  # noqa: BLE001 - a trace must never fail
         _log.debug("TRACE undo marks %s: could not be listed: %s", when, ex)
