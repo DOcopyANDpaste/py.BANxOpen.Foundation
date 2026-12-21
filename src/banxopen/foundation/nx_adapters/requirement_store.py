@@ -66,6 +66,7 @@ class NxPartRequirementStore:
     def __init__(self, context: NxSessionContext, text: FoundationText | None = None) -> None:
         self._context = context
         self._text = text or FoundationText.DEFAULT
+        self._trace_step = ""  # TRACE (temporary): the NX call refresh is on, for its failure trace
 
     @property
     def _work_part(self) -> NXOpen.Part:
@@ -99,6 +100,15 @@ class NxPartRequirementStore:
             )
 
         renamed = 0
+        _log.debug(  # TRACE (temporary)
+            "TRACE requirement refresh '%s': %d held, %d to create, %d to replace, %d to delete",
+            domain,
+            len(owned),
+            len(diff.to_create),
+            len(diff.to_replace),
+            len(diff.to_delete),
+        )
+        self._trace_step = "start"  # TRACE (temporary)
         try:
             for spec in (*diff.to_delete, *(existing for existing, _ in diff.to_replace)):
                 self._delete(next(o for o in owned if o.spec is spec))
@@ -114,9 +124,13 @@ class NxPartRequirementStore:
                 if id(spec) in written_ids:
                     continue
                 kept = next((o for o in owned if _same_identity(o.spec, spec)), None)
+                self._trace_step = f"rename '{None if kept is None else kept.nx_name}'"  # TRACE (temporary)
                 if kept is not None and self._rename(kept, requirement_name(spec)):
                     renamed += 1
         except NXOpen.NXException as ex:
+            _log.debug(  # TRACE (temporary)
+                "TRACE requirement refresh failed at step: %s", self._trace_step, exc_info=True
+            )
             _log.error("Writing requirements for '%s' failed: %s", domain, nx_error_detail(ex))
             return OperationResult.fail(
                 FoundationCodes.REQUIREMENT_WRITE_FAILED,
@@ -260,8 +274,21 @@ class NxPartRequirementStore:
     # ---- Writing ----
 
     def _delete(self, owned: _Owned) -> None:
+        requirement_tag = owned.requirement.Tag  # TRACE (temporary)
         if owned.check is not None:
+            self._trace_step = (  # TRACE (temporary)
+                f"delete check {owned.check.Tag} [{self._tag_status(owned.check.Tag)}] of '{owned.nx_name}'"
+            )
             owned.check.Delete()
+            _log.debug(  # TRACE (temporary)
+                "TRACE requirement: check of '%s' deleted; requirement %s now [%s]",
+                owned.nx_name,
+                requirement_tag,
+                self._tag_status(requirement_tag),
+            )
+        self._trace_step = (  # TRACE (temporary)
+            f"delete requirement {requirement_tag} [{self._tag_status(requirement_tag)}] '{owned.nx_name}'"
+        )
         owned.requirement.Delete()
 
     def _rename(self, owned: _Owned, name: str) -> bool:
@@ -276,6 +303,7 @@ class NxPartRequirementStore:
 
     def _create(self, spec: RequirementSpec) -> None:
         name = requirement_name(spec)
+        self._trace_step = f"create requirement '{name}'"  # TRACE (temporary)
         # A typed null, not None: the Python binding refuses None here ("Expecting NXOpen.Validate.Requirement type,
         # found NoneType"), as Siemens' samples show for builders (CreateNodeBuilder(NXOpen.Schematic.Node.Null)).
         # The stubs leave `.Null` out.
@@ -305,10 +333,19 @@ class NxPartRequirementStore:
         finally:
             builder.Destroy()
 
+        self._trace_step = (  # TRACE (temporary)
+            f"new check on '{name}' (requirement {requirement.Tag}), formula {spec.checked_formula!r}"
+        )
         check = requirement.NewCheck(check_name(name), spec.checked_formula)
+        self._trace_step = f"update control of check {check.Tag} on '{name}'"  # TRACE (temporary)
         check.SetUpdateControl(NXOpen.Validation.UpdateTime.EveryChange)
 
         objects = self._resolve_objects(spec.associated_object_keys, name)
+        self._trace_step = (  # TRACE (temporary)
+            f"associate check {check.Tag} on '{name}' with "
+            f"{[(type(o).__name__, o.Tag, self._tag_status(o.Tag)) for o in objects]}"
+        )
+        _log.debug("TRACE requirement: %s", self._trace_step)  # TRACE (temporary)
         if objects:
             check.SetAssociatedObjects(objects)
 
