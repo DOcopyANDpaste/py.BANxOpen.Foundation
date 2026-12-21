@@ -15,12 +15,12 @@ def test_compute_creates_missing_deletes_unwanted_leaves_equivalent_alone():
     diff = RequirementDiff.compute([kept, gone], [replace(kept), added])
 
     assert diff.to_create == (added,)
-    assert diff.to_replace == ()
+    assert diff.to_update == ()
     assert diff.to_delete == (gone,)
     assert diff.errors == ()
 
 
-def test_compute_replaces_when_anything_nx_would_show_changed():
+def test_compute_updates_when_anything_nx_would_show_changed():
     existing = spec(rule=EqualsValueRule(0.04, 0.0005))
 
     for changed in (
@@ -29,7 +29,7 @@ def test_compute_replaces_when_anything_nx_would_show_changed():
         replace(existing, associated_object_keys=("101",)),
         replace(existing, checked_formula="other"),
     ):
-        assert len(RequirementDiff.compute([existing], [changed]).to_replace) == 1
+        assert len(RequirementDiff.compute([existing], [changed]).to_update) == 1
 
 
 def test_compute_ignores_associated_object_order_and_number_round_trip_noise():
@@ -44,7 +44,7 @@ def test_compute_value_order_matters_because_nx_shows_it_in_that_order():
 
     diff = RequirementDiff.compute([existing], [replace(existing, rule=SetOfValuesRule(("b", "a")))])
 
-    assert len(diff.to_replace) == 1
+    assert len(diff.to_update) == 1
 
 
 def test_compute_matches_by_identity_so_a_stem_only_on_the_wanted_spec_changes_nothing():
@@ -79,7 +79,7 @@ def test_compute_deletes_extra_copies_of_a_wanted_requirement():
 
     assert len(diff.to_delete) == 1
     assert diff.to_delete[0] is copy  # identity: the store deletes the NX object behind this exact read
-    assert diff.to_replace == ()
+    assert diff.to_update == ()
 
 
 def test_compute_deletes_every_copy_of_an_unwanted_requirement():

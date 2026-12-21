@@ -21,21 +21,22 @@ class RequirementDiff:
 
     Fields:
         to_create: wanted, and not in the part.
-        to_replace: (existing, wanted) pairs in the part but no longer as wanted. Replaced (deleted and re-created)
-            rather than edited: that keeps the store to two NX operations whose undo behaviour is known.
+        to_update: (existing, wanted) pairs in the part but no longer as wanted. Edited in place, never deleted and
+            re-created: NX keeps a deleted requirement's name taken, so a re-created one collides ("Requirement
+            already exists"), and editing keeps whatever users attached to the requirement.
         to_delete: in the part, and no longer wanted.
         errors: why the wanted set cannot be written (identities that collapse to the same NX name). Nothing should
             be written when this is non-empty.
     """
 
     to_create: tuple[RequirementSpec, ...]
-    to_replace: tuple[tuple[RequirementSpec, RequirementSpec], ...]
+    to_update: tuple[tuple[RequirementSpec, RequirementSpec], ...]
     to_delete: tuple[RequirementSpec, ...]
     errors: tuple[str, ...]
 
     @property
     def is_empty(self) -> bool:
-        return not self.to_create and not self.to_replace and not self.to_delete
+        return not self.to_create and not self.to_update and not self.to_delete
 
     @staticmethod
     def compute(
@@ -65,13 +66,13 @@ class RequirementDiff:
         wanted_identities = {_identity(s) for s in wanted}
 
         to_create: list[RequirementSpec] = []
-        to_replace: list[tuple[RequirementSpec, RequirementSpec]] = []
+        to_update: list[tuple[RequirementSpec, RequirementSpec]] = []
         for spec in wanted:
             group = existing_groups.get(_identity(spec))
             if group is None:
                 to_create.append(spec)
             elif not _are_equivalent(group[0], spec):
-                to_replace.append((group[0], spec))
+                to_update.append((group[0], spec))
 
         # Unwanted identities go entirely. A wanted one the part holds more than once (a hand-copied requirement, say)
         # keeps only the first, which the lookup above compared against.
@@ -79,7 +80,7 @@ class RequirementDiff:
         for identity, group in existing_groups.items():
             to_delete.extend(group[1:] if identity in wanted_identities else group)
 
-        return RequirementDiff(tuple(to_create), tuple(to_replace), tuple(to_delete), ())
+        return RequirementDiff(tuple(to_create), tuple(to_update), tuple(to_delete), ())
 
 
 def _identity(spec: RequirementSpec) -> Identity:

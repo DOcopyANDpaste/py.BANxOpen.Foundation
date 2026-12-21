@@ -33,7 +33,7 @@ def test_a_set_rule_never_equals_an_equals_rule():
 
     diff = RequirementDiff.compute([existing], [replace(existing, rule=EqualsValueRule(1.0, 0.0))])
 
-    assert len(diff.to_replace) == 1
+    assert len(diff.to_update) == 1
 
 
 def test_metadata_ignores_fields_without_a_value_separator():

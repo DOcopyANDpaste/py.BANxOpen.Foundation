@@ -4,9 +4,9 @@ Each requirement is linked to its checked expression by a Requirement Check (`Re
 the checks on every change (`Validation.UpdateTime.EveryChange`), so a requirement keeps watching the part after the
 tool that wrote it has closed, and with no BANxOpen code loaded at all.
 
-A changed requirement is replaced (its check and itself deleted, then both created again) rather than edited through
-`CreateRequirementBuilder(existing)`: deleting and creating are the two operations whose undo behaviour inside the
-caller's undo mark is known, and a requirement holds nothing worth preserving across a change.
+A changed requirement is edited in place (`CreateRequirementBuilder(existing)`, then its check), never deleted and
+created again: NX keeps a deleted requirement's name taken, so the new one fails with "Requirement already exists", and
+editing keeps whatever users attached to the requirement. Only a requirement no longer wanted is deleted.
 """
 
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
@@ -101,25 +101,25 @@ class NxPartRequirementStore:
 
         renamed = 0
         _log.debug(  # TRACE (temporary)
-            "TRACE requirement refresh '%s': %d held, %d to create, %d to replace, %d to delete",
+            "TRACE requirement refresh '%s': %d held, %d to create, %d to update, %d to delete",
             domain,
             len(owned),
             len(diff.to_create),
-            len(diff.to_replace),
+            len(diff.to_update),
             len(diff.to_delete),
         )
         self._trace_step = "start"  # TRACE (temporary)
         try:
-            for spec in (*diff.to_delete, *(existing for existing, _ in diff.to_replace)):
-                self._delete(next(o for o in owned if o.spec is spec))
-
-            written = (*diff.to_create, *(wanted for _, wanted in diff.to_replace))
-            for spec in written:
+            for spec in diff.to_delete:
+                self._delete(self._owned_for(owned, spec))
+            for existing, wanted in diff.to_update:
+                self._update(self._owned_for(owned, existing), wanted)
+            for spec in diff.to_create:
                 self._create(spec)
 
             # Unchanged ones still take the current naming (a part written before name_stem existed, say).
             # Ownership is the description's identity line, so renaming loses nothing.
-            written_ids = {id(s) for s in written}
+            written_ids = {id(s) for s in (*diff.to_create, *(wanted for _, wanted in diff.to_update))}
             for spec in current:
                 if id(spec) in written_ids:
                     continue
@@ -139,10 +139,10 @@ class NxPartRequirementStore:
 
         if not diff.is_empty or renamed:
             _log.debug(
-                "Requirements for '%s': %d created, %d replaced, %d deleted, %d renamed.",
+                "Requirements for '%s': %d created, %d updated, %d deleted, %d renamed.",
                 domain,
                 len(diff.to_create),
-                len(diff.to_replace),
+                len(diff.to_update),
                 len(diff.to_delete),
                 renamed,
             )
@@ -273,23 +273,25 @@ class NxPartRequirementStore:
 
     # ---- Writing ----
 
+    @staticmethod
+    def _owned_for(owned: Sequence[_Owned], spec: RequirementSpec) -> _Owned:
+        return next(o for o in owned if o.spec is spec)
+
     def _delete(self, owned: _Owned) -> None:
-        requirement_tag = owned.requirement.Tag  # TRACE (temporary)
-        if owned.check is not None:
-            self._trace_step = (  # TRACE (temporary)
-                f"delete check {owned.check.Tag} [{self._tag_status(owned.check.Tag)}] of '{owned.nx_name}'"
-            )
-            owned.check.Delete()
-            _log.debug(  # TRACE (temporary)
-                "TRACE requirement: check of '%s' deleted; requirement %s now [%s]",
-                owned.nx_name,
-                requirement_tag,
-                self._tag_status(requirement_tag),
-            )
-        self._trace_step = (  # TRACE (temporary)
-            f"delete requirement {requirement_tag} [{self._tag_status(requirement_tag)}] '{owned.nx_name}'"
-        )
+        """`Requirement.Delete` deletes the requirement and its child check (NX's own documentation)."""
+        self._trace_step = f"delete requirement '{owned.nx_name}'"  # TRACE (temporary)
         owned.requirement.Delete()
+        try:  # TRACE (temporary): the delete path is unproven in NX
+            still = [r.Tag for r in self._work_part.Requirements if r.Tag == owned.requirement.Tag]
+            names = [_safe_name(r) for r in self._work_part.Requirements]
+            _log.debug(
+                "TRACE requirement: '%s' deleted; still listed %s; requirements now %s",
+                owned.nx_name,
+                bool(still),
+                names,
+            )
+        except Exception as ex:  # noqa: BLE001 - a trace must never fail
+            _log.debug("TRACE requirement: listing after delete failed: %s", ex)
 
     def _rename(self, owned: _Owned, name: str) -> bool:
         """Gives a kept requirement, and its check, `name`. False when it already has it."""
@@ -311,43 +313,44 @@ class NxPartRequirementStore:
         try:
             builder.RequirementTypeOption = _Builder.RequirementTypeOptions.ValidationLimit
             builder.Name = name
-            builder.DataTypeOption = (
-                _Builder.DataTypeOptions.String
-                if spec.value_type is RequirementValueType.STRING
-                else _Builder.DataTypeOptions.Number
-            )
-            builder.SeverityOption = _severity_to_nx(spec.severity)
-
-            match spec.rule:
-                case SetOfValuesRule(values=values):
-                    builder.DefinitionMethodOption = _Builder.DefinitionMethodOptions.SetOfValues
-                    builder.SetValidValues(list(values))
-                case EqualsValueRule(value=value, tolerance=tolerance):
-                    builder.DefinitionMethodOption = _Builder.DefinitionMethodOptions.SingleSidedComparison
-                    builder.RelationalOperatorOption = _Builder.RelationalOperatorOptions.Equal
-                    builder.SingleSidedValue = repr(value)  # shortest round-trip form
-                    builder.RequirementTolerance = tolerance
-
-            builder.SetRequirementDescription(list(description_with_metadata(spec)))
+            _fill_builder(builder, spec)
             requirement = builder.Commit()
         finally:
-            builder.Destroy()
+            _destroy_builder(builder, name)
 
-        self._trace_step = (  # TRACE (temporary)
-            f"new check on '{name}' (requirement {requirement.Tag}), formula {spec.checked_formula!r}"
-        )
+        self._trace_step = f"new check on '{name}'"  # TRACE (temporary)
         check = requirement.NewCheck(check_name(name), spec.checked_formula)
-        self._trace_step = f"update control of check {check.Tag} on '{name}'"  # TRACE (temporary)
         check.SetUpdateControl(NXOpen.Validation.UpdateTime.EveryChange)
-
         objects = self._resolve_objects(spec.associated_object_keys, name)
-        self._trace_step = (  # TRACE (temporary)
-            f"associate check {check.Tag} on '{name}' with "
-            f"{[(type(o).__name__, o.Tag, self._tag_status(o.Tag)) for o in objects]}"
-        )
-        _log.debug("TRACE requirement: %s", self._trace_step)  # TRACE (temporary)
         if objects:
             check.SetAssociatedObjects(objects)
+
+    def _update(self, owned: _Owned, spec: RequirementSpec) -> None:
+        """The same requirement and check, edited to `spec`: its values, severity and description through a builder on
+        it, then the check's formula and associated objects. Its name is `_rename`'s, afterwards."""
+        name = owned.nx_name
+        self._trace_step = f"update requirement '{name}'"  # TRACE (temporary)
+        builder = self._work_part.Requirements.CreateRequirementBuilder(owned.requirement)
+        try:
+            _fill_builder(builder, spec)
+            builder.Commit()
+        finally:
+            _destroy_builder(builder, name)
+
+        check = owned.check
+        if check is None:
+            self._trace_step = f"new check on '{name}'"  # TRACE (temporary)
+            check = owned.requirement.NewCheck(check_name(name), spec.checked_formula)
+        elif (check.Formula or "") != spec.checked_formula:
+            self._trace_step = f"check formula of '{name}'"  # TRACE (temporary)
+            check.SetFormula(spec.checked_formula)
+        check.SetUpdateControl(NXOpen.Validation.UpdateTime.EveryChange)
+        objects = self._resolve_objects(spec.associated_object_keys, name)
+        self._trace_step = (  # TRACE (temporary)
+            f"associate the check of '{name}' with {[(type(o).__name__, o.Tag) for o in objects]}"
+        )
+        _log.debug("TRACE requirement: %s", self._trace_step)  # TRACE (temporary)
+        check.SetAssociatedObjects(objects)
 
     def _resolve_objects(self, keys: Iterable[str], requirement_name: str) -> list[NXOpen.NXObject]:
         """A key that no longer resolves (the feature was deleted since the inventory was read) is left out with a
@@ -374,6 +377,35 @@ class NxPartRequirementStore:
             else:
                 objects.append(found)
         return objects
+
+
+def _fill_builder(builder: _Builder, spec: RequirementSpec) -> None:
+    """Every field a requirement takes from its spec, the name and requirement type aside: the same for a new
+    requirement and one edited in place."""
+    builder.DataTypeOption = (
+        _Builder.DataTypeOptions.String
+        if spec.value_type is RequirementValueType.STRING
+        else _Builder.DataTypeOptions.Number
+    )
+    builder.SeverityOption = _severity_to_nx(spec.severity)
+    match spec.rule:
+        case SetOfValuesRule(values=values):
+            builder.DefinitionMethodOption = _Builder.DefinitionMethodOptions.SetOfValues
+            builder.SetValidValues(list(values))
+        case EqualsValueRule(value=value, tolerance=tolerance):
+            builder.DefinitionMethodOption = _Builder.DefinitionMethodOptions.SingleSidedComparison
+            builder.RelationalOperatorOption = _Builder.RelationalOperatorOptions.Equal
+            builder.SingleSidedValue = repr(value)  # shortest round-trip form
+            builder.RequirementTolerance = tolerance
+    builder.SetRequirementDescription(list(description_with_metadata(spec)))
+
+
+def _destroy_builder(builder: _Builder, name: str) -> None:
+    """A builder whose Commit failed may already be gone: its Destroy failing must not hide the Commit's own error."""
+    try:
+        builder.Destroy()
+    except NXOpen.NXException as ex:
+        _log.warning("Destroying the requirement builder of '%s' failed: %s", name, nx_error_detail(ex))
 
 
 def _same_identity(a: RequirementSpec, b: RequirementSpec) -> bool:

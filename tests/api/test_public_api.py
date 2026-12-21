@@ -58,7 +58,6 @@ def test_nx_api_names_are_pinned():
         "NxLogHandler",
         "NxSessionContext",
         "UndoScope",
-        "add_curves_to_section",
         "commit_custom_feature",
         "core_unload_option",
         "create_custom_feature_data",
@@ -76,7 +75,6 @@ def test_nx_api_names_are_pinned():
         "nx_error_detail",
         "read_custom_attributes",
         "register_custom_feature_class",
-        "replace_section_curves",
         "write_custom_attributes",
     }
 
