@@ -35,7 +35,7 @@ if TYPE_CHECKING:
         install_nx_logging,
     )
     from banxopen.foundation.nx_adapters.session_context import NxSessionContext
-    from banxopen.foundation.nx_adapters.undo_scope import UndoScope
+    from banxopen.foundation.nx_adapters.undo_scope import UndoScope, trace_undo_marks
     from banxopen.foundation.text import FoundationText
 
 __all__ = [
@@ -63,6 +63,7 @@ __all__ = [
     "nx_error_detail",
     "read_custom_attributes",
     "register_custom_feature_class",
+    "trace_undo_marks",  # TRACE (temporary)
     "write_custom_attributes",
 ]
 
@@ -75,6 +76,7 @@ _LAZY = {
     "NxLogHandler": "nx_logging",
     "NxSessionContext": "session_context",
     "UndoScope": "undo_scope",
+    "trace_undo_marks": "undo_scope",  # TRACE (temporary)
     "commit_custom_feature": "custom_feature",
     "core_unload_option": "custom_feature",
     "create_custom_feature_data": "custom_feature",

@@ -75,6 +75,7 @@ def test_nx_api_names_are_pinned():
         "nx_error_detail",
         "read_custom_attributes",
         "register_custom_feature_class",
+        "trace_undo_marks",  # TRACE (temporary)
         "write_custom_attributes",
     }
 
