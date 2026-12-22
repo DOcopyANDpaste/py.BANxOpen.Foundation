@@ -203,6 +203,11 @@ class NxPartRequirementStore:
         except NXOpen.NXException as ex:
             errors.append(self._text.requirements_not_listed(NxDialogText.DEFAULT.nx_error(ex)))
             return owned, errors
+        _log.debug(  # TRACE (temporary): which lists the signal 11 in ParentRequirement came from
+            "TRACE requirement read: requirements %s; checks %s",
+            [(r.Tag, _safe_name(r)) for r in requirements],
+            [(c.Tag, _safe_check_name(c)) for c in checks],
+        )
 
         # Every requirement is opened, not only those named BA_REQ_*: ownership is decided by the bookkeeping line in
         # the description, so a requirement whose NX name did not come out as written is still found, never duplicated.
@@ -280,15 +285,22 @@ class NxPartRequirementStore:
     def _delete(self, owned: _Owned) -> None:
         """`Requirement.Delete` deletes the requirement and its child check (NX's own documentation)."""
         self._trace_step = f"delete requirement '{owned.nx_name}'"  # TRACE (temporary)
+        check_tag = owned.check.Tag if owned.check is not None else None  # TRACE (temporary)
         owned.requirement.Delete()
         try:  # TRACE (temporary): the delete path is unproven in NX
             still = [r.Tag for r in self._work_part.Requirements if r.Tag == owned.requirement.Tag]
             names = [_safe_name(r) for r in self._work_part.Requirements]
+            # No ParentRequirement here: reading it after this delete raised signal 11 in NX.
+            checks = [(c.Tag, _safe_check_name(c)) for c in self._work_part.RequirementChecks]
             _log.debug(
-                "TRACE requirement: '%s' deleted; still listed %s; requirements now %s",
+                "TRACE requirement: '%s' deleted; still listed %s; requirements now %s; its check %s still listed %s; "
+                "checks now %s",
                 owned.nx_name,
                 bool(still),
                 names,
+                check_tag,
+                any(tag == check_tag for tag, _ in checks),
+                checks,
             )
         except Exception as ex:  # noqa: BLE001 - a trace must never fail
             _log.debug("TRACE requirement: listing after delete failed: %s", ex)
