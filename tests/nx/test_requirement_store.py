@@ -92,23 +92,142 @@ def test_a_failed_commit_reports_its_own_error_not_the_destroy_after_it(monkeypa
             store._create(spec())
 
 
-def test_refresh_updates_a_changed_requirement_and_deletes_only_unwanted_ones(monkeypatch: pytest.MonkeyPatch):
+def _module() -> Any:
+    return importlib.import_module("banxopen.foundation.nx_adapters.requirement_store")
+
+
+def _scripted_refresh(
+    monkeypatch: pytest.MonkeyPatch, held: list[Any], orphans: list[Any] | None = None
+) -> tuple[Any, list[Any]]:
+    """A store whose scan returns `held` (specs) and `orphans` ((name, check)), with every NX write recorded."""
+    store, _ = _store(monkeypatch, _Builder([]))
+    module = _module()
+    owned = [
+        module._Owned(s, None, SimpleNamespace(Tag=i), None, module.requirement_name(s)) for i, s in enumerate(held)
+    ]
+    done: list[Any] = []
+    monkeypatch.setattr(store, "_scan", lambda domain: module._Scan(owned, [], list(orphans or [])))
+    monkeypatch.setattr(store, "_evaluate", lambda checks: done.append(("evaluate", [n for n, _ in checks])))
+    monkeypatch.setattr(store, "_delete", lambda o: done.append(("delete", o.spec.key)))
+    monkeypatch.setattr(store, "_delete_check", lambda name, check: done.append(("delete check", name)))
+    monkeypatch.setattr(store, "_create", lambda s: done.append(("create", s.key)) or f"check {s.key}")
+
+    def update(o: Any, s: Any) -> str:
+        done.append(("update", o.spec.key, s.key))
+        return f"check {s.key}"
+
+    monkeypatch.setattr(store, "_update", update)
+    monkeypatch.setattr(
+        store, "_rename", lambda o, check, name: done.append(("rename", o.nx_name, name)) or o.nx_name != name
+    )
+    return store, done
+
+
+def test_refresh_updates_a_changed_requirement_in_place(monkeypatch: pytest.MonkeyPatch):
     with fake_nxopen():
-        store, _ = _store(monkeypatch, _Builder([]))
-        module = importlib.import_module("banxopen.foundation.nx_adapters.requirement_store")
-        changed, unwanted = spec(key="changed"), spec(key="unwanted")
-        owned = [
-            module._Owned(s, None, SimpleNamespace(Tag=i), None, module.requirement_name(s))
-            for i, s in enumerate((changed, unwanted))
+        changed = spec(key="changed")
+        store, done = _scripted_refresh(monkeypatch, [changed])
+
+        assert store.refresh("D", [replace(changed, associated_object_keys=("101", "103"))]).ok
+
+        assert ("update", "changed", "changed") in done
+        assert not any(d[0] in ("delete", "create") for d in done)
+
+
+def test_refresh_reuses_an_unwanted_requirement_for_a_new_one_instead_of_deleting(monkeypatch: pytest.MonkeyPatch):
+    """A bead edited from SPEC -2 to -3: the -2 requirement becomes the -3 one; nothing is deleted."""
+    with fake_nxopen():
+        old, new = spec(key="STD|B-2"), spec(key="STD|B-3")
+        store, done = _scripted_refresh(monkeypatch, [old])
+
+        assert store.refresh("D", [new]).ok
+
+        module = _module()
+        assert done[:2] == [
+            ("update", "STD|B-2", "STD|B-3"),
+            ("rename", module.requirement_name(old), module.requirement_name(new)),
         ]
-        done: list[tuple[str, str]] = []
-        monkeypatch.setattr(store, "_read_owned", lambda domain: (owned, []))
-        monkeypatch.setattr(store, "_evaluate", lambda domain: None)
-        monkeypatch.setattr(store, "_delete", lambda o: done.append(("delete", o.spec.key)))
-        monkeypatch.setattr(store, "_update", lambda o, s: done.append(("update", s.key)))
-        monkeypatch.setattr(store, "_create", lambda s: done.append(("create", s.key)))
+        assert not any(d[0] in ("delete", "create") for d in done)
+        assert done[-1] == ("evaluate", [module.requirement_name(new)])
 
-        result = store.refresh("D", [replace(changed, associated_object_keys=("101", "103")), spec(key="new")])
 
-        assert result.ok
-        assert done == [("delete", "unwanted"), ("update", "changed"), ("create", "new")]
+def test_refresh_deletes_only_what_nothing_reuses_and_deletes_first(monkeypatch: pytest.MonkeyPatch):
+    with fake_nxopen():
+        kept, gone_a, gone_b = spec(key="kept"), spec(key="gone-a"), spec(key="gone-b")
+        stray = ("BA_REQ_X_CHK", SimpleNamespace())
+        store, done = _scripted_refresh(monkeypatch, [kept, gone_a, gone_b], [stray])
+
+        assert store.refresh("D", [replace(kept), spec(key="new")]).ok
+
+        kinds = [d[0] for d in done]
+        assert done[0] == ("delete check", "BA_REQ_X_CHK")  # stray checks, then requirements, as NX's journal does
+        assert done[1] == ("delete", "gone-b")  # gone-a was reused for "new"
+        assert ("update", "gone-a", "new") in done
+        assert "create" not in kinds
+        assert kinds.index("delete") < kinds.index("update")
+
+
+class _Check:
+    """A fake RequirementCheck whose ParentRequirement is the NX 2606 crash."""
+
+    def __init__(self, name: str) -> None:
+        self.CheckName = name
+
+    @property
+    def ParentRequirement(self) -> Any:  # noqa: N802  (NX's name)
+        pytest.fail("ParentRequirement crashed NX on a half-deleted check: it must never be read")
+
+
+class _Requirement:
+    def __init__(self, tag: int, name: str | None) -> None:
+        self.Tag = tag
+        self._name = name
+
+    @property
+    def Name(self) -> str:  # noqa: N802  (NX's name)
+        if self._name is None:
+            raise _NxError("Invalid string size")
+        return self._name
+
+
+def test_scan_pairs_checks_by_name_opens_only_tool_requirements_and_finds_stray_checks(monkeypatch: pytest.MonkeyPatch):
+    with fake_nxopen():
+        module = _module()
+        monkeypatch.setattr(module.NXOpen, "NXException", _NxError)
+        requirements = [
+            _Requirement(1, "BA_REQ_BEAD_B1_PAIR"),
+            _Requirement(2, "SOMEONE_ELSES"),
+            _Requirement(3, None),  # a name NX cannot read: the half-deleted object of the crash
+            _Requirement(4, ""),
+        ]
+        ours, stray, foreign = _Check("BA_REQ_BEAD_B1_PAIR_CHK"), _Check("BA_REQ_BEAD_B2_PAIR_CHK"), _Check("OTHER")
+        part = SimpleNamespace(Requirements=requirements, RequirementChecks=[ours, stray, foreign])
+        store = module.NxPartRequirementStore(SimpleNamespace(work_part=part, is_alive=lambda tag: True))
+        opened: list[Any] = []
+
+        def read_spec(requirement: Any, name: str, check: Any) -> Any:
+            opened.append((requirement.Tag, name, check))
+            return module._Owned(spec(), None, requirement, check, name)
+
+        monkeypatch.setattr(store, "_read_spec", read_spec)
+
+        scan = store._scan("D")
+
+        assert opened == [(1, "BA_REQ_BEAD_B1_PAIR", ours)]
+        assert scan.orphan_checks == [("BA_REQ_BEAD_B2_PAIR_CHK", stray)]
+        assert scan.errors == []
+
+
+def test_delete_follows_nx_journal_mark_then_delete_then_update(monkeypatch: pytest.MonkeyPatch):
+    with fake_nxopen():
+        module = _module()
+        calls: list[Any] = []
+        session = SimpleNamespace(
+            SetUndoMark=lambda visibility, name: calls.append(("mark", name)) or 42,
+            UpdateManager=SimpleNamespace(DoUpdate=lambda mark: calls.append(("DoUpdate", mark)) or 0),
+        )
+        store = module.NxPartRequirementStore(SimpleNamespace(work_part=None, session=session, is_alive=lambda t: True))
+        requirement = SimpleNamespace(Delete=lambda: calls.append(("Delete",)))
+        store._delete(module._Owned(spec(), None, requirement, None, "BA_REQ_D_K_A"))
+
+        assert calls == [("mark", "Delete Requirement"), ("Delete",), ("DoUpdate", 42)]

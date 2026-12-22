@@ -24,7 +24,11 @@ class RequirementDiff:
         to_update: (existing, wanted) pairs in the part but no longer as wanted. Edited in place, never deleted and
             re-created: NX keeps a deleted requirement's name taken, so a re-created one collides ("Requirement
             already exists"), and editing keeps whatever users attached to the requirement.
-        to_delete: in the part, and no longer wanted.
+        to_reuse: (unwanted, wanted) pairs: a requirement the part holds but no longer wants, turned into one it wants
+            and does not hold (a bead edited from SPEC -2 to -3). Edited in place and renamed, so a refresh deletes
+            only what nothing needs: deleting is the one NX write that has crashed NX (requirement_store, `_delete`).
+            Paired by domain, aspect and value type, in order.
+        to_delete: in the part, no longer wanted, and not reused.
         errors: why the wanted set cannot be written (identities that collapse to the same NX name). Nothing should
             be written when this is non-empty.
     """
@@ -33,10 +37,11 @@ class RequirementDiff:
     to_update: tuple[tuple[RequirementSpec, RequirementSpec], ...]
     to_delete: tuple[RequirementSpec, ...]
     errors: tuple[str, ...]
+    to_reuse: tuple[tuple[RequirementSpec, RequirementSpec], ...] = ()
 
     @property
     def is_empty(self) -> bool:
-        return not self.to_create and not self.to_update and not self.to_delete
+        return not self.to_create and not self.to_update and not self.to_delete and not self.to_reuse
 
     @staticmethod
     def compute(
@@ -80,7 +85,28 @@ class RequirementDiff:
         for identity, group in existing_groups.items():
             to_delete.extend(group[1:] if identity in wanted_identities else group)
 
-        return RequirementDiff(tuple(to_create), tuple(to_update), tuple(to_delete), ())
+        to_create, to_reuse, to_delete = _pair_for_reuse(to_create, to_delete)
+        return RequirementDiff(tuple(to_create), tuple(to_update), tuple(to_delete), (), tuple(to_reuse))
+
+
+def _pair_for_reuse(
+    to_create: Sequence[RequirementSpec], to_delete: Sequence[RequirementSpec]
+) -> tuple[list[RequirementSpec], list[tuple[RequirementSpec, RequirementSpec]], list[RequirementSpec]]:
+    """Each spec to create takes the first unpaired spec to delete of the same domain, aspect and value type."""
+    spare = list(to_delete)
+    created: list[RequirementSpec] = []
+    reused: list[tuple[RequirementSpec, RequirementSpec]] = []
+    for wanted in to_create:
+        match = next((i for i, old in enumerate(spare) if _reusable_for(old, wanted)), None)
+        if match is None:
+            created.append(wanted)
+        else:
+            reused.append((spare.pop(match), wanted))
+    return created, reused, spare
+
+
+def _reusable_for(old: RequirementSpec, wanted: RequirementSpec) -> bool:
+    return (old.domain, old.aspect, old.value_type) == (wanted.domain, wanted.aspect, wanted.value_type)
 
 
 def _identity(spec: RequirementSpec) -> Identity:

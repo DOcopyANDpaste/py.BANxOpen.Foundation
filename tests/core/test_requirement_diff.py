@@ -9,15 +9,46 @@ from builders import spec
 
 def test_compute_creates_missing_deletes_unwanted_leaves_equivalent_alone():
     kept = spec(key="kept")
-    gone = spec(key="gone")
+    gone = spec(key="gone", aspect="OTHER")  # nothing to reuse it for
     added = spec(key="added")
 
     diff = RequirementDiff.compute([kept, gone], [replace(kept), added])
 
     assert diff.to_create == (added,)
     assert diff.to_update == ()
+    assert diff.to_reuse == ()
     assert diff.to_delete == (gone,)
     assert diff.errors == ()
+
+
+def test_compute_reuses_an_unwanted_requirement_for_a_new_one_of_the_same_kind():
+    """A bead edited from SPEC -2 to -3: no delete, the -2 requirement is turned into the -3 one."""
+    old, new = spec(key="STD|B-2"), spec(key="STD|B-3")
+
+    diff = RequirementDiff.compute([old], [new])
+
+    assert diff.to_reuse == ((old, new),)
+    assert diff.to_create == () and diff.to_delete == ()
+    assert not diff.is_empty
+
+
+def test_compute_reuses_only_as_many_as_it_creates_and_deletes_the_rest():
+    a, b, c = spec(key="a"), spec(key="b"), spec(key="c")
+    new = spec(key="new")
+
+    diff = RequirementDiff.compute([a, b, c], [new])
+
+    assert diff.to_reuse == ((a, new),)
+    assert diff.to_delete == (b, c)
+
+
+def test_compute_never_reuses_across_domains_or_aspects():
+    old = spec(key="old", domain="OTHER")
+
+    diff = RequirementDiff.compute([old], [spec(key="new")])
+
+    assert diff.to_reuse == ()
+    assert len(diff.to_create) == 1 and diff.to_delete == (old,)
 
 
 def test_compute_updates_when_anything_nx_would_show_changed():
