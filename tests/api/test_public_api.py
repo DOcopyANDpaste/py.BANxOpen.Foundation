@@ -42,6 +42,7 @@ def test_pure_api_names_are_pinned():
         "StandardsSettings",
         "VariableReader",
         "StoredRequirement",
+        "holds_exactly",
         "__version__",
         "find_settings_folder",
         "find_standards_folder",

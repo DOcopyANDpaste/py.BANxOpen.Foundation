@@ -98,7 +98,9 @@ class NxPartRequirementStore:
 
     def read(self, domain: str) -> RequirementRead:
         scan = self._scan(domain)
-        return RequirementRead(tuple(StoredRequirement(o.spec, o.status) for o in scan.owned), tuple(scan.errors))
+        return RequirementRead(
+            tuple(StoredRequirement(o.spec, o.status, o.nx_name) for o in scan.owned), tuple(scan.errors)
+        )
 
     def refresh(self, domain: str, current: Sequence[RequirementSpec]) -> OperationResult[None]:
         foreign = [requirement_name(s) for s in current if s.domain != domain]
@@ -149,16 +151,15 @@ class NxPartRequirementStore:
             written: set[int] = set()
             for existing, wanted in diff.to_update:
                 kept = self._owned_for(owned, existing)
+                name = requirement_name(wanted)
                 step = f"update requirement '{kept.nx_name}'"
-                checks.append((kept.nx_name, self._update(kept, wanted)))
+                checks.append((name, self._update(kept, wanted, name)))
                 written.add(id(kept))
             for unwanted, wanted in diff.to_reuse:
                 kept = self._owned_for(owned, unwanted)
                 name = requirement_name(wanted)
                 step = f"reuse requirement '{kept.nx_name}' as '{name}'"
-                check = self._update(kept, wanted)
-                self._rename(kept, check, name)
-                checks.append((name, check))
+                checks.append((name, self._update(kept, wanted, name)))
                 written.add(id(kept))
             for spec in diff.to_create:
                 name = requirement_name(spec)
@@ -173,10 +174,12 @@ class NxPartRequirementStore:
                     continue
                 name = requirement_name(spec)
                 step = f"rename '{kept.nx_name}' to '{name}'"
-                if self._rename(kept, kept.check, name):
+                check = kept.check
+                if kept.nx_name != name:
+                    check = self._rename(kept, name)
                     renamed += 1
-                if kept.check is not None:
-                    checks.append((name, kept.check))
+                if check is not None:
+                    checks.append((name, check))
         except NXOpen.NXException as ex:
             _log.error("Writing requirements for '%s' failed at %s: %s", domain, step, nx_error_detail(ex))
             return OperationResult.fail(
@@ -350,16 +353,17 @@ class NxPartRequirementStore:
         check.Delete()
         _log.debug("Stray requirement check '%s' deleted.", name)
 
-    @staticmethod
-    def _rename(owned: _Owned, check: NXOpen.Validate.RequirementCheck | None, name: str) -> bool:
-        """Gives a kept requirement, and its check, `name`. False when it already has it."""
-        if owned.nx_name == name:
-            return False
-        owned.requirement.SetName(name)
-        if check is not None:
-            check.CheckName = check_name(name)
+    def _rename(self, owned: _Owned, name: str) -> NXOpen.Validate.RequirementCheck | None:
+        """Gives a kept requirement, and its check, `name`, changing nothing else. Returns its check."""
+        builder = self._work_part.Requirements.CreateRequirementBuilder(owned.requirement)
+        try:
+            builder.Name = name
+            builder.Commit()
+        finally:
+            _destroy_builder(builder, name)
+        _name_check(owned.check, name)
         _log.debug("Requirement '%s' renamed to '%s'.", owned.nx_name, name)
-        return True
+        return owned.check
 
     def _create(self, spec: RequirementSpec) -> NXOpen.Validate.RequirementCheck:
         name = requirement_name(spec)
@@ -383,12 +387,16 @@ class NxPartRequirementStore:
         _log.debug("Requirement '%s' created.", name)
         return check
 
-    def _update(self, owned: _Owned, spec: RequirementSpec) -> NXOpen.Validate.RequirementCheck:
-        """The same requirement and check, edited to `spec`: its values, severity and description through a builder on
-        it, then the check's formula and associated objects. Its name is `_rename`'s, afterwards. Returns its check."""
-        name = owned.nx_name
+    def _update(self, owned: _Owned, spec: RequirementSpec, name: str) -> NXOpen.Validate.RequirementCheck:
+        """The same requirement and check, edited to `spec` and named `name`: its values, severity, description and
+        name in one commit of a builder on it, then the check's name, formula and associated objects. Returns its check.
+
+        The name goes through the builder, as `_create` sets it: `Requirement.SetName` fails on NX 2606 ("NX 0: File
+        not found"), and once failed after the builder had committed, it left the new identity under the old name."""
         builder = self._work_part.Requirements.CreateRequirementBuilder(owned.requirement)
         try:
+            if name != owned.nx_name:
+                builder.Name = name
             _fill_builder(builder, spec)
             builder.Commit()
         finally:
@@ -397,8 +405,10 @@ class NxPartRequirementStore:
         check = owned.check
         if check is None:
             check = owned.requirement.NewCheck(check_name(name), spec.checked_formula)
-        elif (check.Formula or "") != spec.checked_formula:
-            check.SetFormula(spec.checked_formula)
+        else:
+            _name_check(check, name)
+            if (check.Formula or "") != spec.checked_formula:
+                check.SetFormula(spec.checked_formula)
         check.SetUpdateControl(NXOpen.Validation.UpdateTime.EveryChange)
         check.SetAssociatedObjects(self._resolve_objects(spec.associated_object_keys, name))
         return check
@@ -449,6 +459,13 @@ def _fill_builder(builder: _Builder, spec: RequirementSpec) -> None:
             builder.SingleSidedValue = repr(value)  # shortest round-trip form
             builder.RequirementTolerance = tolerance
     builder.SetRequirementDescription(list(description_with_metadata(spec)))
+
+
+def _name_check(check: NXOpen.Validate.RequirementCheck | None, name: str) -> None:
+    """The check takes its requirement's name `name` (`check_name`): the scan pairs them by it. `CheckName` is
+    settable."""
+    if check is not None and _safe_check_name(check) != check_name(name):
+        check.CheckName = check_name(name)
 
 
 def _destroy_builder(builder: _Builder, name: str) -> None:

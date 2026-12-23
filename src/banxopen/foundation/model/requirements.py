@@ -95,6 +95,9 @@ class StoredRequirement:
 
     spec: RequirementSpec
     status: RequirementStatus
+    nx_name: str = ""
+    """Its name in NX; empty when not known. It can differ from the name its spec gives (`requirement_name`): a part
+    written before the current naming, or a rename NX refused part-way."""
 
 
 @dataclass(frozen=True, slots=True)

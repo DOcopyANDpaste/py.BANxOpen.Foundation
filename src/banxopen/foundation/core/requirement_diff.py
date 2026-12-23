@@ -11,6 +11,7 @@ from banxopen.foundation.model.requirements import (
     RequirementRule,
     RequirementSpec,
     SetOfValuesRule,
+    StoredRequirement,
 )
 from banxopen.foundation.text import FoundationText
 
@@ -87,6 +88,16 @@ class RequirementDiff:
 
         to_create, to_reuse, to_delete = _pair_for_reuse(to_create, to_delete)
         return RequirementDiff(tuple(to_create), tuple(to_update), tuple(to_delete), (), tuple(to_reuse))
+
+
+def holds_exactly(held: Sequence[StoredRequirement], wanted: Sequence[RequirementSpec]) -> bool:
+    """Whether a refresh to `wanted` would write nothing: the same requirements, and each already under the name its
+    spec gives. A name differs when an earlier write stopped part-way: the requirement then carries its new identity
+    under its old name, which no diff of specs alone can see."""
+    if not RequirementDiff.compute([h.spec for h in held], wanted).is_empty:
+        return False
+    names = {_identity(s): requirement_name(s) for s in wanted}
+    return all(not h.nx_name or names.get(_identity(h.spec)) == h.nx_name for h in held)
 
 
 def _pair_for_reuse(

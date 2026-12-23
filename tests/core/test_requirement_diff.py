@@ -2,7 +2,15 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from banxopen.foundation import EqualsValueRule, RequirementDiff, SetOfValuesRule
+from banxopen.foundation import (
+    EqualsValueRule,
+    RequirementDiff,
+    RequirementStatus,
+    SetOfValuesRule,
+    StoredRequirement,
+    holds_exactly,
+)
+from banxopen.foundation.core.requirement_naming import requirement_name
 
 from builders import spec
 
@@ -120,3 +128,25 @@ def test_compute_deletes_every_copy_of_an_unwanted_requirement():
     diff = RequirementDiff.compute([first, copy], [])
 
     assert len(diff.to_delete) == 2
+
+
+def _stored(s, nx_name=""):
+    return StoredRequirement(s, RequirementStatus.UNKNOWN, nx_name)
+
+
+def test_holds_exactly_when_the_same_requirements_carry_their_own_names():
+    a = spec(key="STD|B-1")
+    assert holds_exactly([_stored(a, requirement_name(a))], [a])
+    assert holds_exactly([_stored(a)], [a])  # a name not known is not held against it
+
+
+def test_holds_exactly_sees_a_new_identity_left_under_its_old_name():
+    """An edit -3 -> -1 whose rename NX refused after the builder committed: the specs agree, the name does not."""
+    one, three = spec(key="STD|B-1"), spec(key="STD|B-3")
+    assert not holds_exactly([_stored(one, requirement_name(three))], [one])
+
+
+def test_holds_exactly_is_false_on_any_difference_in_the_specs():
+    a = spec(key="STD|B-1")
+    assert not holds_exactly([], [a])
+    assert not holds_exactly([_stored(a)], [])

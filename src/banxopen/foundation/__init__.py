@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from banxopen.foundation.codes import FoundationCodes
 from banxopen.foundation.core.gate_rule import GateRule
-from banxopen.foundation.core.requirement_diff import RequirementDiff
+from banxopen.foundation.core.requirement_diff import RequirementDiff, holds_exactly
 from banxopen.foundation.core.requirement_store import PartRequirementStore
 from banxopen.foundation.core.standards import (
     STANDARDS_FILE,
@@ -77,5 +77,6 @@ __all__ = [
     "__version__",
     "find_settings_folder",
     "find_standards_folder",
+    "holds_exactly",
     "read_standards_settings",
 ]

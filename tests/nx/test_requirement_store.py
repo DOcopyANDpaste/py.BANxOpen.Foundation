@@ -68,6 +68,7 @@ def test_a_changed_requirement_is_edited_in_place_not_deleted_and_created_again(
         module = importlib.import_module("banxopen.foundation.nx_adapters.requirement_store")
         check_calls: list[Any] = []
         check = SimpleNamespace(
+            CheckName="BA_REQ_D_K_A_CHK",
             Formula="expr",
             SetFormula=lambda f: check_calls.append(("SetFormula", f)),
             SetUpdateControl=lambda t: check_calls.append(("SetUpdateControl",)),
@@ -77,7 +78,7 @@ def test_a_changed_requirement_is_edited_in_place_not_deleted_and_created_again(
         held = spec(objects=("101",))
         owned = module._Owned(held, None, requirement, check, "BA_REQ_D_K_A")
 
-        store._update(owned, replace(held, associated_object_keys=("101", "102")))
+        store._update(owned, replace(held, associated_object_keys=("101", "102")), "BA_REQ_D_K_A")
 
         assert created == [requirement]  # a builder on the existing requirement, never on Null
         assert ("Commit", ()) in calls and ("set", "Name") not in calls
@@ -112,14 +113,12 @@ def _scripted_refresh(
     monkeypatch.setattr(store, "_delete_check", lambda name, check: done.append(("delete check", name)))
     monkeypatch.setattr(store, "_create", lambda s: done.append(("create", s.key)) or f"check {s.key}")
 
-    def update(o: Any, s: Any) -> str:
-        done.append(("update", o.spec.key, s.key))
+    def update(o: Any, s: Any, name: str) -> str:
+        done.append(("update", o.spec.key, s.key, name))
         return f"check {s.key}"
 
     monkeypatch.setattr(store, "_update", update)
-    monkeypatch.setattr(
-        store, "_rename", lambda o, check, name: done.append(("rename", o.nx_name, name)) or o.nx_name != name
-    )
+    monkeypatch.setattr(store, "_rename", lambda o, name: done.append(("rename", o.nx_name, name)) or o.check)
     return store, done
 
 
@@ -130,7 +129,7 @@ def test_refresh_updates_a_changed_requirement_in_place(monkeypatch: pytest.Monk
 
         assert store.refresh("D", [replace(changed, associated_object_keys=("101", "103"))]).ok
 
-        assert ("update", "changed", "changed") in done
+        assert ("update", "changed", "changed", _module().requirement_name(changed)) in done
         assert not any(d[0] in ("delete", "create") for d in done)
 
 
@@ -143,11 +142,9 @@ def test_refresh_reuses_an_unwanted_requirement_for_a_new_one_instead_of_deletin
         assert store.refresh("D", [new]).ok
 
         module = _module()
-        assert done[:2] == [
-            ("update", "STD|B-2", "STD|B-3"),
-            ("rename", module.requirement_name(old), module.requirement_name(new)),
-        ]
-        assert not any(d[0] in ("delete", "create") for d in done)
+        # One builder commit takes the new values and the new name: no separate rename to fail after it.
+        assert done[0] == ("update", "STD|B-2", "STD|B-3", module.requirement_name(new))
+        assert not any(d[0] in ("delete", "create", "rename") for d in done)
         assert done[-1] == ("evaluate", [module.requirement_name(new)])
 
 
@@ -162,7 +159,7 @@ def test_refresh_deletes_only_what_nothing_reuses_and_deletes_first(monkeypatch:
         kinds = [d[0] for d in done]
         assert done[0] == ("delete check", "BA_REQ_X_CHK")  # stray checks, then requirements, as NX's journal does
         assert done[1] == ("delete", "gone-b")  # gone-a was reused for "new"
-        assert ("update", "gone-a", "new") in done
+        assert ("update", "gone-a", "new", _module().requirement_name(spec(key="new"))) in done
         assert "create" not in kinds
         assert kinds.index("delete") < kinds.index("update")
 
@@ -231,3 +228,40 @@ def test_delete_follows_nx_journal_mark_then_delete_then_update(monkeypatch: pyt
         store._delete(module._Owned(spec(), None, requirement, None, "BA_REQ_D_K_A"))
 
         assert calls == [("mark", "Delete Requirement"), ("Delete",), ("DoUpdate", 42)]
+
+
+def test_an_update_renames_through_the_builder_and_the_check_by_its_name(monkeypatch: pytest.MonkeyPatch):
+    """NX 2606 refused Requirement.SetName ("NX 0: File not found") after the builder had committed the new values."""
+    with fake_nxopen():
+        calls: list[Any] = []
+        store, _ = _store(monkeypatch, _Builder(calls))
+        module = _module()
+        check = SimpleNamespace(
+            CheckName="BA_REQ_OLD_CHK",
+            Formula="expr",
+            SetUpdateControl=lambda t: None,
+            SetAssociatedObjects=lambda objs: None,
+        )
+        requirement = SimpleNamespace(Tag=5, SetName=lambda n: pytest.fail("Requirement.SetName fails in NX"))
+        held = spec()
+        owned = module._Owned(held, None, requirement, check, "BA_REQ_OLD")
+
+        store._update(owned, held, "BA_REQ_NEW")
+
+        assert calls.index(("set", "Name")) < calls.index(("Commit", ()))
+        assert check.CheckName == "BA_REQ_NEW_CHK"
+
+
+def test_a_rename_alone_commits_only_the_name(monkeypatch: pytest.MonkeyPatch):
+    with fake_nxopen():
+        calls: list[Any] = []
+        store, created = _store(monkeypatch, _Builder(calls))
+        module = _module()
+        check = SimpleNamespace(CheckName="BA_REQ_OLD_CHK")
+        requirement = SimpleNamespace(Tag=5, SetName=lambda n: pytest.fail("Requirement.SetName fails in NX"))
+
+        assert store._rename(module._Owned(spec(), None, requirement, check, "BA_REQ_OLD"), "BA_REQ_NEW") is check
+
+        assert created == [requirement]
+        assert calls == [("set", "Name"), ("Commit", ())]
+        assert check.CheckName == "BA_REQ_NEW_CHK"
