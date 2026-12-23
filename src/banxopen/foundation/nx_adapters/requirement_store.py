@@ -4,7 +4,7 @@ Each requirement is linked to its checked expression by a Requirement Check (`Re
 the checks on every change (`Validation.UpdateTime.EveryChange`), so a requirement keeps watching the part after the
 tool that wrote it has closed, and with no BANxOpen code loaded at all.
 
-Three rules keep NX standing (NX 2606 crashed with signal 11 when they were broken):
+Four rules keep NX standing (NX 2606 crashed with signal 11, or left a requirement misnamed, when they were broken):
 
 - Only our own objects are opened, found by name (`BA_REQ_*`, `BA_REQ_*_CHK`). A check is paired with its requirement by
   name, never through `RequirementCheck.ParentRequirement`: on a check whose requirement was half-deleted, that call
@@ -14,6 +14,8 @@ Three rules keep NX standing (NX 2606 crashed with signal 11 when they were brok
   requirement collections in between.
 - A requirement no longer wanted is reused for one wanted (edited in place and renamed) before anything is deleted, and
   a changed one is edited in place, never deleted and created again.
+- A requirement is named through its builder, in the same commit as its values. `Requirement.SetName` fails on NX 2606
+  ("NX 0: File not found").
 """
 
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportReturnType=false
@@ -203,29 +205,6 @@ class NxPartRequirementStore:
         self._evaluate(checks)
         return OperationResult.success()
 
-    def audit(self, domain: str) -> list[str]:
-        """One line per requirement `domain` owns: its check's result and every object the check is associated with,
-        alive or not. A dead tag held by a check is what NX refuses on save ("an invalid tag was passed to the tag
-        module"). Stray tool checks (no requirement of their name) are listed too."""
-        scan = self._scan(domain)
-        lines = [f"read error: {e}" for e in scan.errors]
-        for o in scan.owned:
-            line = o.nx_name
-            check = o.check
-            if check is None:
-                lines.append(f"{line}, no check")
-                continue
-            line += f", check result {_safe_result(check)}"
-            try:
-                objects = check.GetAssociatedObjects() or []
-                described = ["null" if obj is None else f"{obj.Tag} {self._object_status(obj.Tag)}" for obj in objects]
-                line += f", associated [{', '.join(described)}]"
-            except NXOpen.NXException as ex:
-                line += f", associated objects unreadable: {nx_error_detail(ex)}"
-            lines.append(line)
-        lines.extend(f"stray check {name} (no requirement of its name)" for name, _ in scan.orphan_checks)
-        return lines
-
     # ---- Evaluating ----
 
     @staticmethod
@@ -239,10 +218,6 @@ class NxPartRequirementStore:
                 _log.debug("Requirement check '%s' evaluated: %s.", name, _safe_result(check))
             except NXOpen.NXException as ex:
                 _log.warning("Requirement check '%s' could not be evaluated: %s", name, nx_error_detail(ex))
-
-    def _object_status(self, tag: int) -> str:
-        """For the features a check holds. Not for requirements or checks: UF reports them as not alive."""
-        return "alive" if self._context.is_alive(tag) else "DEAD"
 
     # ---- Reading ----
 
@@ -390,9 +365,7 @@ class NxPartRequirementStore:
     def _update(self, owned: _Owned, spec: RequirementSpec, name: str) -> NXOpen.Validate.RequirementCheck:
         """The same requirement and check, edited to `spec` and named `name`: its values, severity, description and
         name in one commit of a builder on it, then the check's name, formula and associated objects. Returns its check.
-
-        The name goes through the builder, as `_create` sets it: `Requirement.SetName` fails on NX 2606 ("NX 0: File
-        not found"), and once failed after the builder had committed, it left the new identity under the old name."""
+        """
         builder = self._work_part.Requirements.CreateRequirementBuilder(owned.requirement)
         try:
             if name != owned.nx_name:

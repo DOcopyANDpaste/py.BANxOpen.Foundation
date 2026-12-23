@@ -120,7 +120,6 @@ def test_requirement_store_protocol_is_pinned():
     store = api.PartRequirementStore
     assert list(inspect.signature(store.read).parameters) == ["self", "domain"]
     assert list(inspect.signature(store.refresh).parameters) == ["self", "domain", "current"]
-    assert list(inspect.signature(store.audit).parameters) == ["self", "domain"]
 
 
 def test_operation_result_fields_are_pinned():

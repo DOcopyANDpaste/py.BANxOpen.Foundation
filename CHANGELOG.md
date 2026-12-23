@@ -21,13 +21,21 @@ NX custom features, for the BA Bead and the custom features after it. One rename
   - UI library: `edited_custom_feature`, `commit_custom_feature` (code `CUSTOM_FEATURE_COMMIT_FAILED`, text `custom_feature_commit_failed`).
 - `TreeBinding.read_states()` (ui kit): each node's value with the state NX holds now (`GetState`), to check that a state written in a callback is still there afterwards.
 - `launch_dialog(..., edit=True|False)` (ui kit) launches in `DialogMode.Edit` / `Create`, for a custom feature's UI library.
+- `RequirementDiff.to_reuse`: (unwanted, wanted) pairs of the same domain, aspect and value type. The store edits the unwanted requirement into the wanted one and renames it, instead of deleting one and creating the other.
+- `StoredRequirement.nx_name` (empty when not known) and `holds_exactly(held, wanted)`: whether a refresh would write nothing, names included. A sync that compared only specs missed a requirement left under its old name.
 
 ### Fixed
-- A requirement that changed (a second bead of a SPEC the part already holds, say) failed to write with "Requirement already exists". It was deleted and created again under the same name, and NX keeps a deleted requirement's name taken. A changed requirement is now edited in place: the same requirement and check (`RequirementDiff.to_update`, formerly `to_replace`), so nothing users attached to it is lost. Only one no longer wanted is deleted, with `Requirement.Delete`, which takes its check with it.
+- A requirement that changed (a second bead of a SPEC the part already holds, say) failed to write with "Requirement already exists". It was deleted and created again under the same name, and NX keeps a deleted requirement's name taken. A changed requirement is now edited in place: the same requirement and check (`RequirementDiff.to_update`, formerly `to_replace`), so nothing users attached to it is lost. Only one that nothing reuses is deleted.
+- **NX crashed (signal 11) writing requirements after a delete.** A requirement is now deleted as NX's own journal deletes one: an undo mark, `Requirement.Delete`, then `UpdateManager.DoUpdate` on that mark, which takes its check with it. Checks are paired with their requirement by name, never through `RequirementCheck.ParentRequirement` (the crash, on a half-deleted check), and only `BA_REQ_*` objects are opened. A stray `BA_REQ_*_CHK` with no requirement of its name is deleted.
+- **Renaming a requirement failed** with "NX 0: File not found" (`Requirement.SetName`, NX 2606), after the builder had committed the new values: the requirement was left under its old name. A requirement is now named through its builder, in the same commit as its values, and its check through `CheckName`.
+- **A custom feature callback that NX re-enters for the same feature now returns at once.** A PreUpdate committing its construction feature runs an update, and on a bead drawn on a sketch made on the fly that update called the same PreUpdate again: the nested call built a second native bead, which made the first fail and left geometry with no feature.
 - A requirement builder whose `Commit` failed reported "Invalid self parameter passed" from its `Destroy`, hiding NX's own error. The `Destroy` failure is now only a warning.
 
 ### Changed
 - `RequirementDiff.to_replace` is now `to_update`: a changed requirement is edited in place, not replaced (see Fixed).
+
+### Removed
+- `PartRequirementStore.audit`, a troubleshooting aid nothing calls any more.
 - `purge_banxopen_modules` (developer loop) keeps `nx_adapters.custom_feature` loaded: it holds the custom feature callbacks registered for the session.
 
 ## [1.0.0] - Unreleased (first release to users)

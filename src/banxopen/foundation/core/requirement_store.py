@@ -22,16 +22,12 @@ class PartRequirementStore(Protocol):
         ...
 
     def refresh(self, domain: str, current: Sequence[RequirementSpec]) -> OperationResult[None]:
-        """Makes the part hold exactly `current` for `domain`: missing ones are created, changed ones replaced, and
-        the domain's requirements not in the list deleted with their checks.
+        """Makes the part hold exactly `current` for `domain`, writing only what differs: a changed requirement is
+        edited in place, one no longer wanted is reused for a new one where it can be, and only what nothing reuses is
+        deleted, its check with it. Each one ends under the name its spec gives (`requirement_name`), and every check
+        written or kept is evaluated.
 
-        Callers run this inside their own `UndoScope`: a failure part-way leaves the part half-written, and only the
-        caller's rollback puts it back. Never refresh from a failed read: an empty list deletes everything the domain
-        owns. Kept requirements are renamed to the current naming, and every check is evaluated.
+        A failure part-way leaves the part half-written: a caller that needs all or nothing holds an `UndoScope`.
+        Never refresh from a failed read: an empty list deletes everything the domain owns.
         """
-        ...
-
-    def audit(self, domain: str) -> Sequence[str]:
-        """Diagnostic: one line per requirement `domain` owns, naming every object its check holds and whether it is
-        still alive."""
         ...
