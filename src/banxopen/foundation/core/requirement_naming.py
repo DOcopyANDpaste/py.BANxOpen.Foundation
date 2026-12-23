@@ -41,9 +41,23 @@ def requirement_name(spec: RequirementSpec) -> str:
     return f"{_PREFIX}{_token(spec.name_stem)}_{_token(spec.aspect)}"
 
 
+_CHECK_SUFFIX = "_CHK"
+
+
 def check_name(requirement_name: str) -> str:
     """The name of the Requirement Check that links a requirement to its checked expression."""
-    return f"{requirement_name}_CHK"
+    return f"{requirement_name}{_CHECK_SUFFIX}"
+
+
+def is_tool_requirement_name(name: str) -> bool:
+    """Whether an NX requirement name is one the BANxOpen tools write. The store opens only these: opening every
+    requirement in the part reached objects NX had half-deleted, and crashed NX."""
+    return name.startswith(_PREFIX) and not name.endswith(_CHECK_SUFFIX)
+
+
+def is_tool_check_name(name: str) -> bool:
+    """Whether an NX requirement check name is one the BANxOpen tools write (`check_name`)."""
+    return name.startswith(_PREFIX) and name.endswith(_CHECK_SUFFIX)
 
 
 def description_with_metadata(spec: RequirementSpec) -> tuple[str, ...]:

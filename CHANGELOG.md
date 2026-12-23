@@ -4,17 +4,16 @@ All notable changes to the public API (`banxopen.foundation`, `banxopen.foundati
 
 ## [1.1.0] - Unreleased
 
-NX custom features, for the BA Bead and the custom features after it. Additions only: nothing in 1.0.0 changes.
+NX custom features, for the BA Bead and the custom features after it. One rename in 1.0.0's API, `RequirementDiff.to_replace` (see Changed); 1.0.0 is unreleased, so nothing shipped breaks.
 
 ### Added
-- Custom features: a tag-array attribute kind (`CustomAttributeKind.TAG_ARRAY`, `CustomAttributeSpec.tag_array`, NX `CustomTagArrayAttribute`, read and written as a list). It holds a feature's input curves, as Siemens' TelescopeMirror does. A Section built in code and stored on the feature cannot be re-evaluated once NX rolls the model back (`Missing section string`), which broke the BA Bead's Edit with Rollback in NX 2606.
 - NX custom features, reusable by any tool that wraps its feature as one. Shaped on the Siemens samples (Python CompositeCurve; C++ TelescopeMirror and BlockAndCylinder):
   - pure: `CustomFeatureSchema`, `CustomAttributeSpec` (factories `string`, `logical`, `integer`, `double`, `expression`, `tag`), `CustomAttributeKind`, `CustomFeatureError`.
   - core library (`banxopen.foundation.nx`):
     - `register_custom_feature_class` runs every callback guarded. A failure is logged at error level, put on the feature with `LogDiagnostic` and returned to NX as 1.
     - A second registration in one session is refused with a warning.
     - `core_unload_option` (`AtTermination`).
-    - `ensure_construction_feature`, `find_construction_feature`, `replace_section_curves`, `add_curves_to_section`.
+    - `ensure_construction_feature`, `find_construction_feature`.
   - feature data:
     - `read_custom_attributes`.
     - `create_custom_feature_data`: an expression is given as its formula and created as a system expression the feature owns.
@@ -23,7 +22,12 @@ NX custom features, for the BA Bead and the custom features after it. Additions 
 - `TreeBinding.read_states()` (ui kit): each node's value with the state NX holds now (`GetState`), to check that a state written in a callback is still there afterwards.
 - `launch_dialog(..., edit=True|False)` (ui kit) launches in `DialogMode.Edit` / `Create`, for a custom feature's UI library.
 
+### Fixed
+- A requirement that changed (a second bead of a SPEC the part already holds, say) failed to write with "Requirement already exists". It was deleted and created again under the same name, and NX keeps a deleted requirement's name taken. A changed requirement is now edited in place: the same requirement and check (`RequirementDiff.to_update`, formerly `to_replace`), so nothing users attached to it is lost. Only one no longer wanted is deleted, with `Requirement.Delete`, which takes its check with it.
+- A requirement builder whose `Commit` failed reported "Invalid self parameter passed" from its `Destroy`, hiding NX's own error. The `Destroy` failure is now only a warning.
+
 ### Changed
+- `RequirementDiff.to_replace` is now `to_update`: a changed requirement is edited in place, not replaced (see Fixed).
 - `purge_banxopen_modules` (developer loop) keeps `nx_adapters.custom_feature` loaded: it holds the custom feature callbacks registered for the session.
 
 ## [1.0.0] - Unreleased (first release to users)

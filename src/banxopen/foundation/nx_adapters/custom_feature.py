@@ -3,8 +3,7 @@ features, reading and writing the feature data, and committing a feature (the UI
 
 Follows the Siemens samples in UGOPEN/SampleNXOpenApplications:
 - Python CompositeCurve: how a class is registered and how a feature is committed.
-- C++ TelescopeMirror: construction features are created once in PreUpdate and found again by name, and a Section is
-  edited with old-to-new curve mapping.
+- C++ TelescopeMirror: construction features are created once in PreUpdate and found again by name.
 - C++ BlockAndCylinder: an edit writes the edited feature's own data in place.
 
 This module keeps the registered callbacks alive for the whole NX session, so the developer purge leaves it loaded
@@ -24,7 +23,7 @@ such a type from the object instead, e.g. `type(builder).HeightSideOptions`."""
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import NXOpen
@@ -167,25 +166,6 @@ def ensure_construction_feature(
     return found
 
 
-def add_curves_to_section(part: NXOpen.Part, section: NXOpen.Section, curves: Sequence[NXOpen.NXObject]) -> None:
-    rule = part.ScRuleFactory.CreateRuleBaseCurveDumb(list(curves))
-    section.AddToSection([rule], None, None, None, NXOpen.Point3d(0.0, 0.0, 0.0), NXOpen.Section.Mode.Create, False)
-
-
-def replace_section_curves(part: NXOpen.Part, section: NXOpen.Section, curves: Sequence[NXOpen.NXObject]) -> None:
-    """TelescopeMirror's EditSection: a construction feature's Section takes the custom feature's current curves, with
-    the old outputs mapped to the new so downstream references survive."""
-    section.PrepareMappingData()
-    section.Clear()
-    add_curves_to_section(part, section, curves)
-    new, old = list(section.GetOutputCurves()), list(section.GetOldOutputCurves())
-    if len(new) != len(old):
-        _log.debug("Section curve count changed %d -> %d; the common ones are mapped.", len(old), len(new))
-    for old_curve, new_curve in zip(old, new, strict=False):
-        section.MapSectionElements(old_curve, new_curve)
-    section.CleanMappingData()
-
-
 # ---- Feature data ----
 
 
@@ -200,9 +180,7 @@ def read_custom_attributes(feature: NXOpen.Features.CustomFeature, schema: Custo
         if not data.HasCustomAttribute(spec.name, _attribute_type(spec)):
             raise CustomFeatureError(f"{feature.JournalIdentifier} has no {spec.kind} attribute '{spec.name}'.")
         attribute = getattr(data, accessors.by_name)(spec.name)
-        values[spec.name] = (
-            list(attribute.GetValues()) if spec.kind is CustomAttributeKind.TAG_ARRAY else attribute.Value
-        )
+        values[spec.name] = attribute.Value
     return values
 
 
@@ -221,7 +199,7 @@ def create_custom_feature_data(
         value = values[spec.name]
         if spec.kind is CustomAttributeKind.EXPRESSION:
             value = _create_expression(part, spec, value)
-        _set(attribute, spec, value)
+        attribute.Value = value
         created.append(attribute)
     cf_class = NXOpen.Session.GetSession().CustomFeatureClassManager.GetClassFromName(schema.class_name)
     return part.Features.CustomFeatureDataCollection.CreateData(cf_class, created)
@@ -241,15 +219,7 @@ def write_custom_attributes(
             part = feature.OwningPart
             part.Expressions.EditExpressionWithUnits(attribute.Value, _unit(part, spec), value)
         else:
-            _set(attribute, spec, value)
-
-
-def _set(attribute: Any, spec: CustomAttributeSpec, value: Any) -> None:
-    """A tag array is written with `SetValues`; every other kind through `Value`."""
-    if spec.kind is CustomAttributeKind.TAG_ARRAY:
-        attribute.SetValues(list(value))
-    else:
-        attribute.Value = value
+            attribute.Value = value
 
 
 def _check(schema: CustomFeatureSchema, values: Mapping[str, Any], *, partial: bool) -> None:
