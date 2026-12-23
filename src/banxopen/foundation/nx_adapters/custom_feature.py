@@ -96,8 +96,34 @@ def register_custom_feature_class(
     _log.info("Custom feature class '%s' registered (%d callbacks).", class_name, len(wrappers))
 
 
+_running: set[tuple[str, str, int]] = set()
+"""(class, callback, custom feature tag) of every callback body running now."""
+
+
 def _guarded(class_name: str, what: str, body: CustomFeatureCallback) -> Callable[[Any], int]:
+    """Also refuses re-entry. A PreUpdate that commits a construction feature runs an NX update, and that update can
+    call the same callback for the same custom feature again before the first call has returned (NX 2606, a bead on a
+    sketch drawn on the fly inside the dialog). The nested call found no construction feature yet and built a second
+    one, which made the first fail. The nested call now returns 0 untouched: the running one finishes the work."""
+
     def run(event: Any) -> int:
+        key = (class_name, what, _custom_feature_tag(event))
+        if key in _running:
+            _log.info(
+                "%s %s of %s re-entered by NX's update; the call already running finishes it.",
+                class_name,
+                what,
+                _custom_feature_label(event),
+            )
+            event.ErrorCode = 0
+            return 0
+        _running.add(key)
+        try:
+            return _run(event)
+        finally:
+            _running.discard(key)
+
+    def _run(event: Any) -> int:
         _log.debug("%s %s: start", class_name, what)
 
         def report(ex: Exception) -> None:
@@ -113,6 +139,22 @@ def _guarded(class_name: str, what: str, body: CustomFeatureCallback) -> Callabl
         return error
 
     return run
+
+
+def _custom_feature_tag(event: Any) -> int:
+    """0 when NX cannot say: such calls then share one key, so a nested one is still refused."""
+    try:
+        return int(event.GetCustomFeature().Tag)
+    except NXOpen.NXException as ex:
+        _log.warning("The custom feature of a callback could not be read: %s", nx_error_detail(ex))
+        return 0
+
+
+def _custom_feature_label(event: Any) -> str:
+    try:
+        return str(event.GetCustomFeature().JournalIdentifier)
+    except NXOpen.NXException:
+        return "a custom feature"
 
 
 def _log_diagnostic(event: Any, message: str) -> None:
